@@ -1,9 +1,27 @@
 #include "preproccessor.h"
 
-ProgramData *pre_process(ProgramData *program_data)
+ProgramData *pre_process(char *file_path)
 {
-    /*todo page 43*/
+    FILE *fp = fopen("input.txt", "r");
+    char line[MAX_LINE_LEN];
+
+    if (fp == NULL)
+    {
+        printf("cannot open file\n");
+        return 1;
+    }
+
+    while (fgets(line, MAX_LINE_LEN, fp) != NULL)
+    {
+        pre_process_line(fp);
+    }
+    fclose(fp);
 }
+
+void pre_process_line(char *line){
+    
+}
+
 void print_prog_data(ProgramData *program_data)
 {
     commandData *ds_data = program_data->dataSection.commands;
@@ -32,33 +50,46 @@ void print_command_data(commandData *commands, size_t size)
     }
     printf("]\n");
 }
-
-void table_add_row(Table *table, SymbolName *name, int value, int attribute)
+Table table_init()
 {
-    int i;
-    size_t curr_size = table->size;
+    Table table;
+    table.size = 0;
+    table.prows = NULL;
+    return table;
+}
+void table_add_row(Table *table, SymbolName name, int value, int attribute)
+{
+    size_t i;
+    size_t curr_size;
     SymbolTableRow *new_rows;
-    SymbolTableRow *old_rows = table->prows;
+    SymbolTableRow *old_rows;
 
-    /* malloc new_rows*/
-    new_rows = malloc((curr_size + 1) * sizeof(SymbolTableRow));
+    curr_size = table->size;
+    old_rows = table->prows;
 
-    /*move elements from ols_rows to new_rows (including the new row at the end)*/
+    new_rows = malloc((curr_size + 1) * sizeof(*new_rows));
+
+    if (new_rows == NULL)
+    {
+        fprintf(stderr, "malloc failed\n");
+        exit(1);
+    }
+
     for (i = 0; i < curr_size; i++)
     {
-        new_rows[i].name = old_rows[i].name;
-        new_rows[i].attribute = old_rows[i].attribute;
+        strcpy(new_rows[i].name, old_rows[i].name);
         new_rows[i].value = old_rows[i].value;
+        new_rows[i].attribute = old_rows[i].attribute;
     }
-    new_rows[curr_size].name = name;
+
+    strcpy(new_rows[curr_size].name, name);
     new_rows[curr_size].value = value;
     new_rows[curr_size].attribute = attribute;
-    /*update size*/
-    table->size +=1;
 
-    /*delete old_rows*/
-    free_table(table);
+    free(old_rows);
+
     table->prows = new_rows;
+    table->size = curr_size + 1;
 }
 
 void print_table_row(SymbolTableRow *row)
@@ -76,11 +107,14 @@ void print_table(Table *table)
         print_table_row(&table->prows[i]);
     }
     printf("\n-----------------------------------------\n");
-
-
 }
 
-void free_table(Table *table){
-    free(table->prows);
+void free_table(Table *table)
+{
+    if (table->prows != NULL)
+    {
+        free(table->prows);
+    }
     table->prows = NULL;
+    table->size = 0;
 }
