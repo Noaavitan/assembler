@@ -4,9 +4,6 @@
 
 typedef int32_t i32;
 
-Table build_symbol_table(SymbolTableRow *prows)
-{
-}
 
 int main(void)
 {
