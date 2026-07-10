@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -ansi -pedantic -Iheaders
 
 TARGET = program
-SRC = main.c src/preproccessor.c src/proccessor.c
+SRC = main.c src/preproccessor.c src/proccessor.c src/dynamic_string.c
 OBJ = $(SRC:.c=.o)
 
 $(TARGET): $(OBJ)

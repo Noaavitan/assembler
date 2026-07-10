@@ -1,6 +1,15 @@
 #include "preproccessor.h"
 
-ProgramData *pre_process(char *file_path)
+/*1. קלט קובץ .as */
+/*2. מבנה נתונים לשמור בו את המאקרואים - טבלה */
+/*3.פונקציית חיפוש בתוך הטבלה הזו */
+/*4. העיבוד קלטים מהמשתמש */
+/*5. הבחנה בשגיאות - ארוך מידי או מאקרו הנחיה או הוראה */
+/*6. החלפה של המאקרו הטקסטים שלהם */
+/* קובץ פלט למעבר הראשון*/
+
+
+int pre_process(char *file_path)
 {
     FILE *fp = fopen("input.txt", "r");
     char line[MAX_LINE_LEN];
@@ -13,11 +22,12 @@ ProgramData *pre_process(char *file_path)
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
-        pre_process_line(fp);
+        pre_process_line(line);
     }
     fclose(fp);
+    return 0;
 }
 
-void pre_process_line(char *line){
-    
+int pre_process_line(char *line){
+    return 0;
 }
