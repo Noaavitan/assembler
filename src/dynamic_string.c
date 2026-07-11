@@ -142,11 +142,6 @@ int assign_string(DynString *str, char *text)
 
     text_length = strlen(text);
 
-    if (text_length == (size_t)-1)
-    {
-        return 0;
-    }
-
     if (!reserve_string(str, text_length + 1))
     {
         return 0;
@@ -263,4 +258,29 @@ char *get_string_as_char_arr(DynString *str)
     }
 
     return str->data;
+}
+
+void print_string(DynString *str)
+{
+    if (str == NULL || str->data == NULL)
+    {
+        return;
+    }
+
+    printf("%s", str->data);
+}
+
+int compare_to_char_arr(DynString *str, char *c)
+{
+    if (str == NULL || str->data == NULL)
+    {
+        return c == NULL ? 0 : -1;
+    }
+
+    if (c == NULL)
+    {
+        return 1;
+    }
+
+    return strcmp(str->data, c);
 }

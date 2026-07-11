@@ -32,13 +32,16 @@ int pre_process(char *file_path);
 int pre_process_line(char *line);
 
 /*macro row functions */
-void extend_row_content(MacroRow *row, char *line, size_t len);
+void extend_row_content(MacroRow *row, char *line);
 
 /*table functions */
-void table_add_row(MacroTable *table, MacroName name,  char macro_content );
-MacroTable table_init();
-MacroRow get_last_row(MacroTable *table);
-int find_row(MacroTable *table, MacroName name);
-void free_table(MacroTable *table);
+void macro_table_add_row(MacroTable *table, MacroName name,  char *macro_content );
+MacroTable macro_table_init();
+MacroRow *macro_table_get_last_row(MacroTable *table);
+int macro_table_find_row(MacroTable *table, MacroName name);
+void macro_table_free(MacroTable *table);
+
+void macro_table_print_row(MacroRow *row);
+void macro_table_print(MacroTable *table);
 
 

@@ -1,6 +1,6 @@
 #include "proccessor.h"
 
-void print_prog_data(ProgramData *program_data)
+void symbol_table_print_prog_data(ProgramData *program_data)
 {
     commandData *ds_data = program_data->dataSection.commands;
     commandData *cs_data = program_data->codeSection.commands;
@@ -8,17 +8,17 @@ void print_prog_data(ProgramData *program_data)
     printf("data section:\n");
     printf(" -ic %d\n", program_data->dataSection.ic);
     printf(" -commands ");
-    print_command_data(ds_data, 3);
+    symbol_table_print_command_data(ds_data, 3);
 
     printf("\ncode section:\n");
     printf(" -ic %d\n", program_data->codeSection.ic);
     printf(" -size %ld\n", program_data->codeSection.size);
     printf(" -commands ");
-    print_command_data(cs_data, program_data->codeSection.size);
+    symbol_table_print_command_data(cs_data, program_data->codeSection.size);
     printf("-----------------------------\n");
 }
 
-void print_command_data(commandData *commands, size_t size)
+void symbol_table_print_command_data(commandData *commands, size_t size)
 {
     int i;
     printf("(%ld)[", size);
@@ -28,14 +28,14 @@ void print_command_data(commandData *commands, size_t size)
     }
     printf("]\n");
 }
-Table table_init()
+SymbolTable symbol_table_init()
 {
-    Table table;
+    SymbolTable table;
     table.size = 0;
     table.prows = NULL;
     return table;
 }
-void table_add_row(Table *table, SymbolName name, int value, int attribute)
+void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute)
 {
     size_t i;
     size_t curr_size;
@@ -70,11 +70,11 @@ void table_add_row(Table *table, SymbolName name, int value, int attribute)
     table->size = curr_size + 1;
 }
 
-void print_table_row(SymbolTableRow *row)
+void symbol_table_print_row(SymbolTableRow *row)
 {
     printf("   %s   |   %d   |   %d   |\n", row->name, row->attribute, row->value);
 }
-void print_table(Table *table)
+void symbol_table_print(SymbolTable *table)
 {
     int i;
     printf("---------------symbol table---------------\n");
@@ -82,12 +82,12 @@ void print_table(Table *table)
     printf("|   name   |   attribute   |   value   |\n");
     for (i = 0; i < table->size; i++)
     {
-        print_table_row(&table->prows[i]);
+        symbol_table_print_row(&table->prows[i]);
     }
     printf("\n-----------------------------------------\n");
 }
 
-void free_table(Table *table)
+void symbol_table_free(SymbolTable *table)
 {
     if (table->prows != NULL)
     {

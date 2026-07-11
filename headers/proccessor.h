@@ -38,14 +38,14 @@ typedef struct
 {
     SymbolTableRow *prows;
     size_t size;
-} Table;
+} SymbolTable;
 
 
-void print_prog_data(ProgramData *program_data);
-void print_command_data(commandData *commands, size_t size);
-void print_table_row(SymbolTableRow *row);
-void print_table(Table *table);
+void symbol_table_print_prog_data(ProgramData *program_data);
+void symbol_table_print_command_data(commandData *commands, size_t size);
+void symbol_table_print_row(SymbolTableRow *row);
+void symbol_table_print(SymbolTable *table);
 
-void table_add_row(Table *table, SymbolName name, int value, int attribute);
-Table table_init();
-void free_table(Table *table);
+void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
+SymbolTable symbol_table_init();
+void symbol_table_free(SymbolTable *table);

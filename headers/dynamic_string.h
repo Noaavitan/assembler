@@ -2,6 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifndef DYNAMIC_STRING_H
+#define DYNAMIC_STRING_H
+
 typedef struct
 {
     char *data;
@@ -28,3 +31,9 @@ int append_char_to_string(DynString *str, char character);
 size_t get_string_length(DynString *str);
 
 char *get_string_as_char_arr(DynString *str);
+
+void print_string(DynString *str);
+
+int compare_to_char_arr(DynString *str, char *c);
+
+#endif
