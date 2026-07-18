@@ -40,8 +40,7 @@ void extend_row_content(MacroRow *row, char *line)
 void macro_table_add_row(
     MacroTable *table,
     MacroName name,
-    char *macro_content
-)
+    char *macro_content)
 {
     size_t curr_size;
     MacroRow *new_rows;
@@ -174,7 +173,7 @@ void macro_table_print_row(MacroRow *row)
     {
         printf("%s", content);
     }
-    printf("\nendmacro\n");
+    printf("\nmcroend\n");
 
     if (
         content == NULL ||

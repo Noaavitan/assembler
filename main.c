@@ -31,6 +31,7 @@ void dyn_str_example()
     printf("\n\n");
     append_string(a, "\n2. this is the second part\n");
     print_string(a);
+    free_string(a);
 }
 
 void macro_table_example()
@@ -44,6 +45,7 @@ void macro_table_example()
     r = macro_table_get_last_row(&table);
     extend_row_content(r, "\njmp END");
     macro_table_print(&table);
+    macro_table_free(&table);
 }
 
 int main(void)

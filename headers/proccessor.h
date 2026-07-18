@@ -1,3 +1,7 @@
+
+#ifndef PROCESSOR_H
+#define PROCESSOR_H
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,7 +44,6 @@ typedef struct
     size_t size;
 } SymbolTable;
 
-
 void symbol_table_print_prog_data(ProgramData *program_data);
 void symbol_table_print_command_data(commandData *commands, size_t size);
 void symbol_table_print_row(SymbolTableRow *row);
@@ -49,3 +52,5 @@ void symbol_table_print(SymbolTable *table);
 void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
 SymbolTable symbol_table_init();
 void symbol_table_free(SymbolTable *table);
+
+#endif
