@@ -50,10 +50,20 @@ void macro_table_example()
 
 int main(void)
 {
+    int result;
     /*symbol_table_example();*/
     /*dyn_str_example();*/
-    macro_table_example();
 
+    /* macro_table_example();*/
+    if (macro_process_file("macro_test.as") == 0)
+    {
+        printf("Preprocessor test failed\n");
+        return 1;
+    }
+
+    printf("Preprocessor test finished successfully\n");
+
+    return 0;
     /*commandData data[] = {1, 2, 3};
     i32 x = 42;
     SymbolName symbol = "noa";

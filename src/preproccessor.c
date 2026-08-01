@@ -46,7 +46,7 @@ void extend_row_content(MacroRow *row, char *line)
     }
 }
 
-void macro_table_add_row( MacroTable *table,MacroName name,char *macro_content)
+void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
 {
     size_t curr_size;
     MacroRow *new_rows;
@@ -243,10 +243,158 @@ void macro_table_free(MacroTable *table)
     table->size = 0;
 }
 
-int macro_process_file(char *file_name){
+Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index)
+{
+    MacroName first_word;
+    int words_read;
+
+    first_word[0] = '\0';
+    *macro_index = -1;
+    /* todo: check this 19 */
+    words_read = sscanf(line, " %19s", first_word);
+
+    /* empty line or line with spaces */
+    if (words_read != 1)
+    {
+        return REGULAR_LINE;
+    }
+
+    /* inside macro  */
+    if (current_macro != NULL)
+    {
+        if (strcmp(first_word, "mcroend") == 0)
+        {
+            return MACRO_END;
+        }
+        return MACRO_BODY;
+    }
+
+    /* check if we already have this macro */
+    *macro_index = macro_table_find_row(macro_table, first_word);
+
+    if (*macro_index != -1)
+    {
+        return MACRO_CALL;
+    }
+
+    /* start macro */
+    if (strcmp(first_word, "mcro") == 0)
+    {
+        return MACRO_START;
+    }
+    return REGULAR_LINE;
+}
+
+int macro_process_file(char *file_name)
+{
     FILE *as_fp;
-    MacroTable macro_table;
-    MacroRow *current_macro;
+    FILE *am_fp;
+    char *am_name;
+    size_t name_len;
 
+    MacroTable macro_table = macro_table_init();
+    MacroRow *current_macro = NULL;
 
+    char line[LINE_BUFFER_SIZE];
+    Line_type line_type;
+    int macro_index = -1;
+
+    as_fp = fopen(file_name, "r");
+
+    if (as_fp == NULL)
+    {
+        printf("Preproccessor error: couldnt open as file\n");
+        return 0;
+    }
+
+    name_len = strlen(file_name);
+    am_name = malloc(name_len + 1);
+
+    if (am_name == NULL)
+    {
+        printf("Preprocessor error: malloc failed\n");
+        fclose(as_fp);
+        return 0;
+    }
+
+    strcpy(am_name, file_name);
+
+    /*macro_test.as becomes macro_test.am*/
+
+    am_name[name_len - 1] = 'm';
+    am_fp = fopen(am_name, "w");
+
+    if (am_fp == NULL)
+    {
+        printf("Preprocessor error: couldnt creating am file\n");
+        fclose(as_fp);
+        free(am_name);
+        return 0;
+    }
+
+    /*read every line in the file a handle the line by its type */
+    while (fgets(line, LINE_BUFFER_SIZE, as_fp) != NULL)
+    {
+        line_type = macro_check_line_type(line, current_macro, &macro_table, &macro_index);
+
+        switch (line_type)
+        {
+
+        case MACRO_START:
+        {
+            MacroName macro_name;
+            int words_read;
+
+            words_read = sscanf(line, " %*s %19s", macro_name);
+
+            /* todo:validate macro name and handle errors */
+
+            if (words_read == 1)
+            {
+                macro_table_add_row(&macro_table, macro_name, NULL);
+                current_macro = macro_table_get_last_row(&macro_table);
+            }
+            else
+            {
+                printf("Preprccessor error: culdnt create macro\n");
+            }
+            break;
+        }
+
+        case MACRO_END:
+            current_macro = NULL;
+            break;
+
+        case MACRO_BODY:
+            extend_row_content(current_macro, line);
+            break;
+
+        case MACRO_CALL:
+        {
+            char *macro_content;
+
+            macro_content = get_string_as_char_arr(macro_table.prows[macro_index].macro_content);
+
+            if (macro_content != NULL)
+            {
+                fputs(macro_content, am_fp);
+            }
+
+            break;
+        }
+
+        case REGULAR_LINE:
+            fputs(line, am_fp);
+            break;
+        }
+    }
+    macro_table_print(&macro_table);
+
+    fclose(as_fp);
+    fclose(am_fp);
+
+    free(am_name);
+
+    macro_table_free(&macro_table);
+    return 1;
 }

@@ -30,8 +30,7 @@ typedef struct
     MacroTable *macro_table;
 } PreProgramData;
 
-int pre_process(char *file_path);
-int pre_process_line(char *line);
+
 
 /*macro row functions */
 void extend_row_content(MacroRow *row, char *line);
