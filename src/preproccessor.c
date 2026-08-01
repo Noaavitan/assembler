@@ -1,5 +1,14 @@
 #include "preproccessor.h"
 
+typedef enum
+{
+    MACRO_CALL,
+    MACRO_START,
+    MACRO_END,
+    MACRO_BODY,
+    REGULAR_LINE
+} Line_type;
+
 MacroTable macro_table_init(void)
 {
     MacroTable table;
@@ -37,10 +46,7 @@ void extend_row_content(MacroRow *row, char *line)
     }
 }
 
-void macro_table_add_row(
-    MacroTable *table,
-    MacroName name,
-    char *macro_content)
+void macro_table_add_row( MacroTable *table,MacroName name,char *macro_content)
 {
     size_t curr_size;
     MacroRow *new_rows;
@@ -235,4 +241,12 @@ void macro_table_free(MacroTable *table)
 
     table->prows = NULL;
     table->size = 0;
+}
+
+int macro_process_file(char *file_name){
+    FILE *as_fp;
+    MacroTable macro_table;
+    MacroRow *current_macro;
+
+
 }
