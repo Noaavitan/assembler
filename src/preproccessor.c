@@ -1,5 +1,5 @@
 #include "preproccessor.h"
-
+/*todo: לוודא את הגודל תווית ואת הגודל שורה */
 typedef enum
 {
     MACRO_CALL,
@@ -246,15 +246,15 @@ void macro_table_free(MacroTable *table)
 Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index)
 {
     MacroName first_word;
-    int words_read;
+    int word_read;
 
     first_word[0] = '\0';
     *macro_index = -1;
     /* todo: check this 19 */
-    words_read = sscanf(line, " %19s", first_word);
+    word_read = sscanf(line, " %19s", first_word);
 
     /* empty line or line with spaces */
-    if (words_read != 1)
+    if (word_read != 1)
     {
         return REGULAR_LINE;
     }
@@ -285,12 +285,78 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
     return REGULAR_LINE;
 }
 
+int validate_macro_name(char *line, int line_number)
+{
+    MacroName macro_name;
+    MacroName another_macro_name;
+    int i;
+    
+
+    char *bad_macro_name[] = {
+        "add", "sub", "and", "or", "nor", "move", "mvhi", "mvlo", "addi", "subi", "andi", "ori", "nori",
+        "bne", "beq", "blt", "bgt", "lb", "sb", "lw", "sw", "lh", "sh", "jmp", "la", "call", "hlt",
+        "db", "dh", "dw", "asciz", "entry", "extern",
+        "mcro", "mcroend"};
+
+    int word_macro_line = sscanf(line, " %*s %19s %19s", macro_name, another_macro_name);
+
+    /*if the macro dont have name */
+
+    if (word_macro_line == 0)
+    {
+        printf("preprocessor error: in line %d: missing macro name\n", line_number);
+        return 0;
+    }
+
+    /*if the macro name have another word*/
+
+    if (word_macro_line == 2)
+    {
+        printf("Preprocessor error in line %d: more text after macro name\n", line_number);
+        return 0;
+    }
+
+    /*if the macro name is a unvalid word*/
+    word_macro_line = sizeof(bad_macro_name) / sizeof(bad_macro_name[0]);
+
+    for (i = 0; i < word_macro_line; i++)
+    {
+        if (strcmp(macro_name, bad_macro_name[i]) == 0)
+        {
+            printf("preprocessor error in line %d:\"%s\" is a saved word\n", line_number, macro_name);
+            return 0;
+        }
+    }
+
+    /*if the macro name have unvalid char*/
+
+    if (!isalpha((unsigned char)macro_name[0]))
+    {
+        printf("Preprocessor error in line %d: macro name must start with a letter\n", line_number);
+        return 0;
+    }
+
+    for (i = 1; macro_name[i] != '\0'; i++)
+    {
+        if (!isalnum((unsigned char)macro_name[i]) && macro_name[i] != '_')
+        {
+            printf("Preprocessor error in line %d: "
+                   "invalid character in macro name \"%s\"\n",
+                   line_number, macro_name);
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
 int macro_process_file(char *file_name)
 {
     FILE *as_fp;
     FILE *am_fp;
     char *am_name;
     size_t name_len;
+    int line_number = 0;
 
     MacroTable macro_table = macro_table_init();
     MacroRow *current_macro = NULL;
@@ -335,6 +401,8 @@ int macro_process_file(char *file_name)
     /*read every line in the file a handle the line by its type */
     while (fgets(line, LINE_BUFFER_SIZE, as_fp) != NULL)
     {
+        /*todo: chaeck it returns the right line*/
+        line_number++;
         line_type = macro_check_line_type(line, current_macro, &macro_table, &macro_index);
 
         switch (line_type)
@@ -343,22 +411,28 @@ int macro_process_file(char *file_name)
         case MACRO_START:
         {
             MacroName macro_name;
-            int words_read;
+            int word_read;
 
-            words_read = sscanf(line, " %*s %19s", macro_name);
-
-            /* todo:validate macro name and handle errors */
-
-            if (words_read == 1)
+            /* validate macro name and handle errors */
+            if (validate_macro_name(line, line_number))
             {
-                macro_table_add_row(&macro_table, macro_name, NULL);
-                current_macro = macro_table_get_last_row(&macro_table);
+
+                word_read = sscanf(line, " %*s %19s", macro_name);
+
+                /* validate macro name and handle errors */
+
+                if (word_read == 1)
+                {
+                    macro_table_add_row(&macro_table, macro_name, NULL);
+                    current_macro = macro_table_get_last_row(&macro_table);
+                }
+                else
+                {
+                    printf("Preprccessor error: culdnt create macro\n");
+                }
+               
             }
-            else
-            {
-                printf("Preprccessor error: culdnt create macro\n");
-            }
-            break;
+             break;
         }
 
         case MACRO_END:

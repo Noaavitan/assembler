@@ -45,4 +45,6 @@ void macro_table_free(MacroTable *table);
 void macro_table_print_row(MacroRow *row);
 void macro_table_print(MacroTable *table);
 
+Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
+int macro_process_file(char *file_name);
 #endif
