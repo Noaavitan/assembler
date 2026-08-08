@@ -53,8 +53,9 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 SymbolTable symbol_table_init();
 void symbol_table_free(SymbolTable *table);
 
-int first_pass(char *am_file);
+int first_passfirst_pass( char *am_file, SymbolTable *symbol_table,ProgramData *program_data);
 int is_a_command();
+
 
 
 #endif

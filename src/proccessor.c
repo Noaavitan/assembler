@@ -96,3 +96,7 @@ void symbol_table_free(SymbolTable *table)
     table->prows = NULL;
     table->size = 0;
 }
+
+int first_pass(  char *am_file, SymbolTable *symbol_table,ProgramData *program_data){
+
+}
