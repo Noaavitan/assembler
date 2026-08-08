@@ -1,5 +1,6 @@
 #include "preproccessor.h"
 /*todo: לוודא את הגודל תווית ואת הגודל שורה */
+/*todo: לאסוף את כל השגיאות ולהדפיס אותן בסוף*/
 typedef enum
 {
     MACRO_CALL,
@@ -250,8 +251,8 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
 
     first_word[0] = '\0';
     *macro_index = -1;
-    /* todo: check this 19 */
-    word_read = sscanf(line, " %19s", first_word);
+    /* todo: check this 20 */
+    word_read = sscanf(line, " %20s", first_word);
 
     /* empty line or line with spaces */
     if (word_read != 1)
@@ -298,7 +299,7 @@ int validate_macro_name(char *line, int line_number)
         "db", "dh", "dw", "asciz", "entry", "extern",
         "mcro", "mcroend"};
 
-    int word_macro_line = sscanf(line, " %*s %19s %19s", macro_name, another_macro_name);
+    int word_macro_line = sscanf(line, " %*s %20s %20s", macro_name, another_macro_name);
 
     /*if the macro dont have name */
 
@@ -361,7 +362,7 @@ int macro_process_file(char *file_name)
     MacroTable macro_table = macro_table_init();
     MacroRow *current_macro = NULL;
 
-    char line[LINE_BUFFER_SIZE];
+    char line[MAX_LINE_LEN];
     Line_type line_type;
     int macro_index = -1;
 
@@ -399,7 +400,7 @@ int macro_process_file(char *file_name)
     }
 
     /*read every line in the file a handle the line by its type */
-    while (fgets(line, LINE_BUFFER_SIZE, as_fp) != NULL)
+    while (fgets(line, MAX_LINE_LEN, as_fp) != NULL)
     {
         /*todo: chaeck it returns the right line*/
         line_number++;
@@ -417,7 +418,7 @@ int macro_process_file(char *file_name)
             if (validate_macro_name(line, line_number))
             {
 
-                word_read = sscanf(line, " %*s %19s", macro_name);
+                word_read = sscanf(line, " %*s %20s", macro_name);
 
                 /* validate macro name and handle errors */
 

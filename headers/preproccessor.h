@@ -8,9 +8,8 @@
 #include <string.h>
 #include "dynamic_string.h"
 
-#define MAX_LINE_LEN 80 /*TODO-page 32- 80?*/
-#define LINE_BUFFER_SIZE 82
-#define MAX_NAME_LEN 20   /* TODO: לבדוק מה המקסימום */
+#define MAX_LINE_LEN 81 /*TODO-page 32- 80?*/
+#define MAX_NAME_LEN 21   /* TODO: לבדוק מה המקסימום */
 typedef char MacroName[MAX_NAME_LEN];
 typedef struct
 {
@@ -23,6 +22,8 @@ typedef struct
     MacroRow *prows;
     size_t size;
 } MacroTable;
+
+
 
 /*מה זה לבדוק */
 typedef struct
