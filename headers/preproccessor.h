@@ -31,7 +31,14 @@ typedef struct
     MacroTable *macro_table;
 } PreProgramData;
 
-
+typedef enum
+{
+    MACRO_CALL,
+    MACRO_START,
+    MACRO_END,
+    MACRO_BODY,
+    REGULAR_LINE
+} Line_type;
 
 /*macro row functions */
 void extend_row_content(MacroRow *row, char *line);

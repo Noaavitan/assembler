@@ -1,14 +1,7 @@
 #include "preproccessor.h"
 /*todo: לוודא את הגודל תווית ואת הגודל שורה */
 /*todo: לאסוף את כל השגיאות ולהדפיס אותן בסוף*/
-typedef enum
-{
-    MACRO_CALL,
-    MACRO_START,
-    MACRO_END,
-    MACRO_BODY,
-    REGULAR_LINE
-} Line_type;
+
 
 MacroTable macro_table_init(void)
 {

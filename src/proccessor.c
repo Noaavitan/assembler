@@ -97,6 +97,29 @@ void symbol_table_free(SymbolTable *table)
     table->size = 0;
 }
 
-int first_pass(  char *am_file, SymbolTable *symbol_table,ProgramData *program_data){
+int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
+{
+    FILE *fp;
+    char line[MAX_LINE_LEN];
+    int line_number = 0;
+    fp = fopen(am_file, "r");
+
+    if (am_file == NULL || symbol_table == NULL || program_data == NULL || fp == NULL)
+    {
+        printf("first pass error\n");
+        return 0;
+    }
+
+    program_data->dataSection.ic = 0;
+    program_data->codeSection.ic = 100;
+
+
+    while (fgets(line, MAX_LINE_LEN, fp) != NULL)
+    {
+        line_number++;
+
+        
+    }
+
 
 }
