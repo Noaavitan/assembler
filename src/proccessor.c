@@ -1,5 +1,12 @@
 #include "proccessor.h"
 
+typedef enum
+{
+    NO_LABEL,
+    GOOD_LABEL,
+    BAD_LABEL
+} Label_type;
+
 void symbol_table_print_prog_data(ProgramData *program_data)
 {
     commandData *ds_data = program_data->dataSection.commands;
@@ -97,12 +104,38 @@ void symbol_table_free(SymbolTable *table)
     table->size = 0;
 }
 
+int empty_or_comment(char *line)
+{
+    int i = 0;
+    /*if the line is empty*/
+    if (line == NULL)
+    {
+        return 1;
+    }
+    /*if the line has spaces until comment or null*/
+    while (line[i] == ' ' || line[i] == '\t')
+    {
+        i++;
+    }
+
+    /*if the line is empty or comment */
+    if (line[i] == '\n' || line[i] == '\0' || line[i] == ';')
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
 {
     FILE *fp;
     char line[MAX_LINE_LEN];
     int line_number = 0;
     fp = fopen(am_file, "r");
+    Label_type label_status;
+    SymbolName label;
+    char *rest_of_line;
 
     if (am_file == NULL || symbol_table == NULL || program_data == NULL || fp == NULL)
     {
@@ -110,16 +143,53 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         return 0;
     }
 
-    program_data->dataSection.ic = 0;
+    program_data->dataSection.dc = 0;
     program_data->codeSection.ic = 100;
-
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
         line_number++;
+        if (empty_or_comment(line))
+        {
+            /*todo:check if i can use continue*/
+            continue;
+        };
 
-        
+        /* check label */
+        label_status = check_label_type(line, label, &rest_of_line, line_number);
+
+        if (label_status == BAD_LABEL)
+        {
+            /* handle error */
+            continue;
+        }
+
+        if (label_status == GOOD_LABEL)
+        {
+            /*todo: save it on the table*/
+            if (is_data_directive(rest_of_line))
+            {
+                /* handle .db/.dh/.dw/.asciz */
+                continue;
+            }
+
+            if (is_an_entry(rest_of_line, line_number))
+            {
+                /**/
+                continue;
+            };
+
+            if (is_an_extern(rest_of_line, line_number))
+            {
+                /**/
+                continue;
+            };
+
+            if (is_a_command(rest_of_line))
+            {
+                /* handle command */
+                continue;
+            }
+        }
     }
-
-
 }

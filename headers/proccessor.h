@@ -20,7 +20,7 @@ typedef struct
 
 typedef struct
 {
-    int ic;
+    int dc;
     commandData *commands;
 } DataSection;
 
