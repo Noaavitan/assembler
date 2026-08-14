@@ -8,7 +8,7 @@
 
 typedef struct
 {
-    char *data;
+    unsigned char *data;
     size_t length;
     size_t capacity;
 } DynString;
@@ -36,5 +36,7 @@ char *get_string_as_char_arr(DynString *str);
 void print_string(DynString *str);
 
 int compare_to_char_arr(DynString *str, char *c);
+
+
 
 #endif

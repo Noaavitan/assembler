@@ -324,7 +324,7 @@ int validate_macro_name(char *line, int line_number)
 
     /*if the macro name have unvalid char*/
 
-    if (!isalpha((unsigned char)macro_name[0]))
+    if (!isalpha(macro_name[0]))
     {
         printf("Preprocessor error in line %d: macro name must start with a letter\n", line_number);
         return 0;
@@ -332,7 +332,7 @@ int validate_macro_name(char *line, int line_number)
 
     for (i = 1; macro_name[i] != '\0'; i++)
     {
-        if (!isalnum((unsigned char)macro_name[i]) && macro_name[i] != '_')
+        if (!isalnum(macro_name[i]) && macro_name[i] != '_')
         {
             printf("Preprocessor error in line %d: "
                    "invalid character in macro name \"%s\"\n",

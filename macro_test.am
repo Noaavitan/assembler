@@ -1,7 +1,0 @@
-
-
-MAIN: hlt
-la VALUE
-jmp NEXT
-add $1,$2,$3
-sub $4,$5,$6

@@ -48,22 +48,37 @@ void macro_table_example()
     macro_table_free(&table);
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
-    int result;
+    int i;
+    int success = 1;
+
     /*symbol_table_example();*/
     /*dyn_str_example();*/
 
     /* macro_table_example();*/
-    if (macro_process_file("macro_test.as") == 0)
+
+    if (argc < 2)
     {
-        printf("Preprocessor test failed\n");
+        printf("no input files \n");
+        return 1;
+    }
+    for (i = 1; i < argc; i++)
+    {
+        printf("Processing file: %s\n", argv[i]);
+
+        if (macro_process_file(argv[i]) == 0)
+        {
+            printf("Preprocessor failed for file: %s\n", argv[i]);
+            success = 0;
+        }
+    }
+
+    if (success == 0)
+    {
         return 1;
     }
 
-    printf("Preprocessor test finished successfully\n");
-
-    return 0;
     /*commandData data[] = {1, 2, 3};
     i32 x = 42;
     SymbolName symbol = "noa";

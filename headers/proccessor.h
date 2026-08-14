@@ -6,10 +6,45 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "dynamic_string.h"
+
 #define MAX_LINE_LEN 81
-#define MAX_SYMBOL_LEN 100
+#define MAX_SYMBOL_LEN 31
+#define MAX_SPLITED_LINE_LEN 8
+
+#define CODE_ATTR  0b0001
+#define DATA_ATTR  0b0010
+#define EXTERN_ATTR 0b0100
+#define ENTRY_ATTR 0b1000
+
 typedef int32_t commandData;
 typedef char SymbolName[MAX_SYMBOL_LEN];
+
+typedef enum
+{
+    NO_LABEL,
+    GOOD_LABEL,
+} Label_type;
+
+typedef enum
+{
+    EMPTY_LINE,
+    COMMENT_LINE,
+
+    DB_DIRECTIVE,
+    DH_DIRECTIVE,
+    DW_DIRECTIVE,
+    ASCIZ_DIRECTIVE,
+
+    ENTRY_DIRECTIVE,
+    EXTERN_DIRECTIVE,
+
+    R_COMMAND,
+    I_COMMAND,
+    J_COMMAND,
+
+    INVALID_LINE
+} LineType;
 
 typedef struct
 {
@@ -44,6 +79,61 @@ typedef struct
     size_t size;
 } SymbolTable;
 
+
+
+/* Data directives */
+char *data_directives[] = {
+    "db",
+    "dh",
+    "dw",
+    "asciz"
+};
+
+/* Symbol directives */
+char *symbol_directives[] = {
+    "entry",
+    "extern"
+};
+
+/* R commands */
+char *r_commands[] = {
+    "add",
+    "sub",
+    "and",
+    "or",
+    "nor",
+    "move",
+    "mvhi",
+    "mvlo"
+};
+
+/* I commands */
+char *i_commands[] = {
+    "addi",
+    "subi",
+    "andi",
+    "ori",
+    "nori",
+    "bne",
+    "beq",
+    "blt",
+    "bgt",
+    "lb",
+    "sb",
+    "lw",
+    "sw",
+    "lh",
+    "sh"
+};
+
+/* J commands */
+char *j_commands[] = {
+    "jmp",
+    "la",
+    "call",
+    "hlt"
+};
+
 void symbol_table_print_prog_data(ProgramData *program_data);
 void symbol_table_print_command_data(commandData *commands, size_t size);
 void symbol_table_print_row(SymbolTableRow *row);
@@ -59,5 +149,6 @@ int first_passfirst_pass(char *am_file, SymbolTable *symbol_table, ProgramData *
 /*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
 int is_a_command();
 int is_an_entry();
-
+void split_parse_line_by_non_empty(char *line, DynString **splitted_res);
+LineType get_line_type(char* line);
 #endif

@@ -284,3 +284,4 @@ int compare_to_char_arr(DynString *str, char *c)
 
     return strcmp(str->data, c);
 }
+
