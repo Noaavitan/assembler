@@ -3,18 +3,20 @@
 void symbol_table_print_prog_data(ProgramData *program_data)
 {
     commandData *ds_data = program_data->dataSection.commands;
+    size_t *ds_data_size = program_data->dataSection.size;
     commandData *cs_data = program_data->codeSection.commands;
+    size_t *cs_data_size = program_data->codeSection.size;
     printf("---------prog data----------\n");
     printf("data section:\n");
-    printf(" -ic %d\n", program_data->dataSection.dc);
+    printf(" -dc %d\n", program_data->dataSection.dc);
     printf(" -commands ");
-    symbol_table_print_command_data(ds_data, 3);
+    symbol_table_print_command_data(ds_data, ds_data_size);
 
     printf("\ncode section:\n");
     printf(" -ic %d\n", program_data->codeSection.ic);
     printf(" -size %ld\n", program_data->codeSection.size);
     printf(" -commands ");
-    symbol_table_print_command_data(cs_data, program_data->codeSection.size);
+    symbol_table_print_command_data(cs_data, cs_data_size);
     printf("-----------------------------\n");
 }
 
@@ -74,7 +76,25 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 
 void symbol_table_print_row(SymbolTableRow *row)
 {
-    printf("|%8s|%12d|%8d|\n", row->name, row->attribute, row->value);
+    int not_first = 0;
+    printf("|%8s|%8d|", row->name, row->value);
+    if (row->attribute & CODE_ATTR)
+    {
+        printf(" code");
+    }
+    if (row->attribute & DATA_ATTR)
+    {
+        printf(" data");
+    }
+    if (row->attribute & EXTERN_ATTR)
+    {
+        printf(" extern");
+    }
+    if (row->attribute & ENTRY_ATTR)
+    {
+        printf(" entry");
+    }
+    printf(" (%d)|\n", row->attribute);
 }
 
 void symbol_table_print(SymbolTable *table)
@@ -82,7 +102,7 @@ void symbol_table_print(SymbolTable *table)
     int i;
     printf("---------------symbol table---------------\n");
     printf("size: (%ld)\n", table->size);
-    printf("|    name|   attribute|   value|\n");
+    printf("|    name|   value|   attribute|\n--------------------------------\n");
     for (i = 0; i < table->size; i++)
     {
         symbol_table_print_row(&table->prows[i]);
@@ -234,7 +254,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
     /*creating max line size possebale*/
     DynString *curr_word;
     DynString *splited_line[MAX_SPLITED_LINE_LEN] = {NULL};
-    int i,count;
+    int i, count;
     int symbol_flag = CODE_ATTR;
     int symbol_value = 0;
 
@@ -246,12 +266,13 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         return 0;
     }
 
-    program_data->dataSection.dc = 0;
+    program_data->dataSection.dc = -4;
     program_data->codeSection.ic = 100;
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
-        curr_str_index=0;
+        program_data->codeSection.ic += 4;
+        curr_str_index = 0;
         line_number++;
 
         if (empty_or_comment(line) == -1)
@@ -259,13 +280,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             continue;
         }
         count = split_parse_line_by_non_empty(line, splited_line);
-        printf("(%d parts) ",count);
+        printf("(%d parts) ", count);
         printf("%3d| ", line_number);
-        for (i = 0; i < count ; i++)
+        for (i = 0; i < count; i++)
         {
             printf(", ");
             print_string(splited_line[i]);
-            
         }
 
         /*first, check if label exists, and if so if its valid*/
@@ -298,7 +318,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         }
         curr_word = splited_line[curr_str_index];
         line_type = get_line_type((char *)curr_word->data);
-        
+
         if (line_type == INVALID_LINE)
         {
             /*todo: handle errors*/
@@ -310,7 +330,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             if (line_type == DB_DIRECTIVE || line_type == DH_DIRECTIVE || line_type == DW_DIRECTIVE || line_type == ASCIZ_DIRECTIVE)
             {
                 symbol_flag = DATA_ATTR;
-                symbol_value = program_data->dataSection.dc;
+                symbol_value = program_data->codeSection.ic;
             }
             else if (line_type == EXTERN_DIRECTIVE)
             {
@@ -328,7 +348,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
                 symbol_value = program_data->codeSection.ic;
             }
             /*remove :*/
-  
+
             slice_string(splited_line[0], 0, -1);
             symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag);
         }
@@ -339,12 +359,11 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         for (i = 0; i < count; i++)
         {
             if (splited_line[i] != NULL)
-            {   
+            {
                 free_string(splited_line[i]);
                 splited_line[i] = NULL;
             }
         }
     }
-    symbol_table_print(symbol_table);
     return 0;
 }

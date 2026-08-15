@@ -85,7 +85,9 @@ int main(int argc, char *argv[])
     ProgramData pd;
 
     ds.dc = 0;
-    cs.ic = 0;
+    ds.size = 0;
+    cs.ic = 100;
+    cs.size = 0;
     pd.codeSection = cs;
     pd.dataSection = ds;
 

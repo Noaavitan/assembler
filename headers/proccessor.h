@@ -57,6 +57,7 @@ typedef struct
 {
     int dc;
     commandData *commands;
+    size_t size;
 } DataSection;
 
 typedef struct
