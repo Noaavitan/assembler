@@ -143,43 +143,109 @@ int empty_or_comment(char *line)
     return 0;
 }
 
-int split_parse_line_by_non_empty(char *line, DynString **splitted_res)
+int expand_asciz_strings(DynString ***strings, int *count)
 {
-    int i;
-    int len;
-    int split_indx;
-    DynString *curr_str;
+    DynString **splitted;
+    DynString **new_array;
+    DynString *string_to_split;
+    DynString *new_string;
+    int i, j;
+    int char_count;
+    int new_count;
+    size_t len;
 
-    len = strlen(line);
-    split_indx = 0;
-    curr_str = string_init();
-
-    for (i = 0; i < len; i++)
+    if (strings == NULL || *strings == NULL || count == NULL)
     {
-        if (line[i] != ' ' && line[i] != '\t')
+        return 0;
+    }
+    splitted = *strings;
+
+    /* find .asciz */
+    for (i = 0; i < *count; i++)
+    {
+        if (!compare_to_char_arr(splitted[i], ".asciz"))
         {
-            append_char_to_string(curr_str, line[i]);
+            break;
         }
-        else if (get_string_length(curr_str) > 0)
+    }
+    if (i == *count)
+    {
+        return 1;
+    }
+    if (i + 1 != *count - 1)
+    {
+        return 0;
+    }
+    string_to_split = splitted[i + 1];
+    len = get_string_length(string_to_split);
+    if (len < 2 || string_to_split->data[0] != '"' || string_to_split->data[len - 1] != '"')
+    {
+        return 0;
+    }
+    char_count = (int)len - 2;
+    new_count = *count - 1 + char_count;
+    /* empty string "" */
+    if (char_count == 0)
+    {
+        free_string(string_to_split);
+        *count = new_count;
+        new_array = realloc(splitted, new_count * sizeof(*splitted));
+        if (new_array != NULL)
         {
-            splitted_res[split_indx] = curr_str;
-            split_indx++;
-            curr_str = string_init();
+            *strings = new_array;
         }
+        return 1;
+    }
+    /* resize array */
+    new_array = realloc(
+        splitted,
+        new_count * sizeof(*splitted));
+
+    if (new_array == NULL)
+    {
+        return 0;
     }
 
-    /* Add final token */
-    if (get_string_length(curr_str) > 0)
+    splitted = new_array;
+    *strings = new_array;
+
+    for (j = 0; j < char_count; j++)
     {
-        splitted_res[split_indx] = curr_str;
-        split_indx++;
-    }
-    else
-    {
-        free_string(curr_str);
+        DynString *new_string;
+
+        new_string = string_init();
+
+        if (new_string == NULL)
+        {
+            return 0;
+        }
+
+        if (!append_char_to_string(
+                new_string,
+                string_to_split->data[j + 1]))
+        {
+            free_string(new_string);
+            return 0;
+        }
+
+        splitted[i + 1 + j] = new_string;
     }
 
-    return split_indx;
+    free_string(string_to_split);
+
+    /* THIS IS IMPORTANT */
+    *count = new_count;
+
+    return 1;
+}
+
+DynString **split_parse_line_by_non_empty(char *line, int *count)
+{
+    DynString *dyn_line = string_init_fron_char_arr(line);
+    DynString **splitted = split_string(dyn_line, " \t,\n", count);
+    free_string(dyn_line);
+    expand_asciz_strings(&splitted, count);
+    return splitted;
 }
 
 LineType get_line_type(char *line)
@@ -253,8 +319,8 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
     int curr_str_index = 0;
     /*creating max line size possebale*/
     DynString *curr_word;
-    DynString *splited_line[MAX_SPLITED_LINE_LEN] = {NULL};
-    int i, count;
+    DynString **splited_line;
+    int i, split_count;
     int symbol_flag = CODE_ATTR;
     int symbol_value = 0;
 
@@ -279,14 +345,15 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         {
             continue;
         }
-        count = split_parse_line_by_non_empty(line, splited_line);
-        printf("(%d parts) ", count);
+        splited_line = split_parse_line_by_non_empty(line, &split_count);
+        printf("(%d parts) ", split_count);
         printf("%3d| ", line_number);
-        for (i = 0; i < count; i++)
+        for (i = 0; i < split_count; i++)
         {
             printf(", ");
             print_string(splited_line[i]);
         }
+        printf("\n");
 
         /*first, check if label exists, and if so if its valid*/
         label_status = NO_LABEL;
@@ -356,14 +423,11 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         /**/
         /* cleanup */
         /* free_string(curr_word); */
-        for (i = 0; i < count; i++)
+        for (i = 0; i < split_count; i++)
         {
-            if (splited_line[i] != NULL)
-            {
-                free_string(splited_line[i]);
-                splited_line[i] = NULL;
-            }
+            free_string(splited_line[i]);
         }
+        free(splited_line);
     }
     return 0;
 }

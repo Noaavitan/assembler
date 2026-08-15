@@ -310,3 +310,110 @@ void slice_string(DynString *str, int start, int end)
     str->data[new_size] = '\0';
     str->length = new_size;
 }
+
+DynString **split_string(DynString *str, char *delimiters, int *count)
+{
+    DynString **result;
+    DynString *curr_str;
+    int word_count;
+    int word_index;
+    int in_word;
+    int i;
+    int j;
+    char* raw_str = str->data; 
+
+    if (str->data == NULL || delimiters == NULL || count == NULL)
+    {
+        return NULL;
+    }
+
+    *count = 0;
+
+    /* First pass: count elements */
+    word_count = 0;
+    in_word = 0;
+
+    for (i = 0; str->data[i] != '\0'; i++)
+    {
+        if (strchr(delimiters, str->data[i]) == NULL)
+        {
+            if (!in_word)
+            {
+                word_count++;
+                in_word = 1;
+            }
+        }
+        else
+        {
+            in_word = 0;
+        }
+    }
+
+    if (word_count == 0)
+    {
+        return NULL;
+    }
+
+    result = calloc(word_count, sizeof(*result));
+
+    if (result == NULL)
+    {
+        return NULL;
+    }
+
+    /* Second pass: build elements */
+    word_index = 0;
+    curr_str = NULL;
+
+    for (i = 0; str->data[i] != '\0'; i++)
+    {
+        if (strchr(delimiters, str->data[i]) == NULL)
+        {
+            if (curr_str == NULL)
+            {
+                curr_str = string_init();
+
+                if (curr_str == NULL)
+                {
+                    for (j = 0; j < word_index; j++)
+                    {
+                        free_string(result[j]);
+                    }
+
+                    free(result);
+                    return NULL;
+                }
+            }
+
+            if (!append_char_to_string(curr_str, str->data[i]))
+            {
+                free_string(curr_str);
+
+                for (j = 0; j < word_index; j++)
+                {
+                    free_string(result[j]);
+                }
+
+                free(result);
+                return NULL;
+            }
+        }
+        else if (curr_str != NULL)
+        {
+            result[word_index] = curr_str;
+            word_index++;
+            curr_str = NULL;
+        }
+    }
+
+    /* Add final element */
+    if (curr_str != NULL)
+    {
+        result[word_index] = curr_str;
+        word_index++;
+    }
+
+    *count = word_index;
+
+    return result;
+}

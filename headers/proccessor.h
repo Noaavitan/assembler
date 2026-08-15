@@ -10,7 +10,6 @@
 
 #define MAX_LINE_LEN 81
 #define MAX_SYMBOL_LEN 31
-#define MAX_SPLITED_LINE_LEN 12
 
 #define CODE_ATTR 0x01
 #define DATA_ATTR 0x02
@@ -144,6 +143,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 /*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
 int is_a_command();
 int is_an_entry();
-int split_parse_line_by_non_empty(char *line, DynString **splitted_res);
+DynString **split_parse_line_by_non_empty(char *line, int *count);
 LineType get_line_type(char *line);
 #endif

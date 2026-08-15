@@ -8,7 +8,7 @@
 
 typedef struct
 {
-    unsigned char *data;
+    char *data;
     size_t length;
     size_t capacity;
 } DynString;
@@ -39,5 +39,6 @@ int compare_to_char_arr(DynString *str, char *c);
 
 void slice_string(DynString *str, int start, int end);
 
+DynString **split_string(DynString *str, char *delimiters, int *count);
 
 #endif
