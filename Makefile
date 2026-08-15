@@ -1,15 +1,20 @@
 CC = gcc
 CFLAGS = -Wall -ansi -pedantic -Iheaders
 
-TARGET = program
+BUILD_DIR = build
+TARGET = $(BUILD_DIR)/program
+
 SRC = main.c src/preproccessor.c src/proccessor.c src/dynamic_string.c
-OBJ = $(SRC:.c=.o)
+OBJ = $(SRC:%.c=$(BUILD_DIR)/%.o)
 
 $(TARGET): $(OBJ)
-	$(CC) $(OBJ) -o $(TARGET)
+	$(CC) $(OBJ) -o $@
 
-%.o: %.c
+$(BUILD_DIR)/%.o: %.c
+	mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ) $(TARGET)
+	rm -rf $(BUILD_DIR)
+
+.PHONY: clean

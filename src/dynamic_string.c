@@ -285,3 +285,28 @@ int compare_to_char_arr(DynString *str, char *c)
     return strcmp(str->data, c);
 }
 
+void slice_string(DynString *str, int start, int end)
+{
+    int length;
+    int new_size;
+    int i;
+
+    length = get_string_length(str);
+
+    if (end < 0) {
+        end = length + end;
+    }
+
+    if (start < 0 || start > length || end < start || end > length) {
+        return;
+    }
+
+    new_size = end - start;
+
+    for (i = 0; i < new_size; i++) {
+        str->data[i] = str->data[start + i];
+    }
+
+    str->data[new_size] = '\0';
+    str->length = new_size;
+}

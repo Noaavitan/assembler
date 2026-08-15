@@ -12,18 +12,18 @@
 #define MAX_SYMBOL_LEN 31
 #define MAX_SPLITED_LINE_LEN 8
 
-#define CODE_ATTR  0b0001
-#define DATA_ATTR  0b0010
-#define EXTERN_ATTR 0b0100
-#define ENTRY_ATTR 0b1000
+#define CODE_ATTR 0x01
+#define DATA_ATTR 0x02
+#define EXTERN_ATTR 0x04
+#define ENTRY_ATTR 0x08
 
 typedef int32_t commandData;
-typedef char SymbolName[MAX_SYMBOL_LEN];
+typedef char SymbolName[MAX_SYMBOL_LEN + 1];
 
 typedef enum
 {
     NO_LABEL,
-    GOOD_LABEL,
+    GOOD_LABEL
 } Label_type;
 
 typedef enum
@@ -79,24 +79,21 @@ typedef struct
     size_t size;
 } SymbolTable;
 
-
-
 /* Data directives */
-char *data_directives[] = {
+
+static const char * const data_directives[] = {
     "db",
     "dh",
     "dw",
-    "asciz"
-};
+    "asciz"};
 
 /* Symbol directives */
-char *symbol_directives[] = {
+static const char * const symbol_directives[] = {
     "entry",
-    "extern"
-};
+    "extern"};
 
 /* R commands */
-char *r_commands[] = {
+static const char * const r_commands[] = {
     "add",
     "sub",
     "and",
@@ -104,11 +101,10 @@ char *r_commands[] = {
     "nor",
     "move",
     "mvhi",
-    "mvlo"
-};
+    "mvlo"};
 
 /* I commands */
-char *i_commands[] = {
+static const char * const i_commands[] = {
     "addi",
     "subi",
     "andi",
@@ -123,16 +119,14 @@ char *i_commands[] = {
     "lw",
     "sw",
     "lh",
-    "sh"
-};
+    "sh"};
 
 /* J commands */
-char *j_commands[] = {
+static const char * const j_commands[] = {
     "jmp",
     "la",
     "call",
-    "hlt"
-};
+    "hlt"};
 
 void symbol_table_print_prog_data(ProgramData *program_data);
 void symbol_table_print_command_data(commandData *commands, size_t size);
@@ -143,12 +137,12 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 SymbolTable symbol_table_init();
 void symbol_table_free(SymbolTable *table);
 
-int first_passfirst_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
+int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
 /*todo: check if line type works here and change the name in preproccessor*/
 /*Line_type macro_check_line_type();*/
 /*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
 int is_a_command();
 int is_an_entry();
 void split_parse_line_by_non_empty(char *line, DynString **splitted_res);
-LineType get_line_type(char* line);
+LineType get_line_type(char *line);
 #endif

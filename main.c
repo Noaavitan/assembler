@@ -28,8 +28,11 @@ void dyn_str_example()
     DynString *a;
     a = string_init_fron_char_arr("1. this is the first part");
     print_string(a);
-    printf("\n\n");
-    append_string(a, "\n2. this is the second part\n");
+    printf("\n-------------\n\n");
+    append_string(a, "\n2. this is the second part\n123");
+    print_string(a);
+    printf("\n-------------\n\n");
+    slice_string(a, 11, -1);
     print_string(a);
     free_string(a);
 }
@@ -48,21 +51,42 @@ void macro_table_example()
     macro_table_free(&table);
 }
 
+
+char *make_am_filename(const char *filename)
+{
+    int len;
+    char *result;
+
+    len = strlen(filename);
+
+    if (len < 3)
+        return NULL;
+
+    result = malloc(len + 1);
+
+    if (result == NULL)
+        return NULL;
+
+    strcpy(result, filename);
+
+    result[len - 2] = 'a';
+    result[len - 1] = 'm';
+
+    return result;
+}
+
 int main(int argc, char *argv[])
 {
     int i;
-    int success = 1;
-
-    /*symbol_table_example();*/
-    /*dyn_str_example();*/
-
-    /* macro_table_example();*/
+    int success = EXIT_SUCCESS;
 
     if (argc < 2)
     {
         printf("no input files \n");
-        return 1;
+        return EXIT_FAILURE;
     }
+
+    /* pre process macros */
     for (i = 1; i < argc; i++)
     {
         printf("Processing file: %s\n", argv[i]);
@@ -70,14 +94,37 @@ int main(int argc, char *argv[])
         if (macro_process_file(argv[i]) == 0)
         {
             printf("Preprocessor failed for file: %s\n", argv[i]);
-            success = 0;
+            success = EXIT_FAILURE;
         }
     }
-
-    if (success == 0)
-    {
-        return 1;
+    if (success == EXIT_FAILURE){
+        return EXIT_FAILURE;
     }
+
+    /* process to binary */
+    /* process generated .am files */
+    for (i = 1; i < argc; i++)
+    {
+        char *am_filename;
+
+        am_filename = make_am_filename(argv[i]);
+
+        if (am_filename == NULL)
+        {
+            success = EXIT_FAILURE;
+            continue;
+        }
+
+        printf("Processing AM file: %s\n", am_filename);
+
+
+
+        free(am_filename);
+    }
+
+
+
+    return EXIT_SUCCESS;
 
     /*commandData data[] = {1, 2, 3};
     i32 x = 42;
@@ -101,5 +148,5 @@ int main(int argc, char *argv[])
     printf("%d\n", x);
     printf("%s\n", symbol);*/
 
-    return 0;
+    
 }
