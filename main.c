@@ -51,7 +51,6 @@ void macro_table_example()
     macro_table_free(&table);
 }
 
-
 char *make_am_filename(const char *filename)
 {
     int len;
@@ -79,6 +78,16 @@ int main(int argc, char *argv[])
 {
     int i;
     int success = EXIT_SUCCESS;
+    SymbolTable symbol_table;
+
+    DataSection ds;
+    CodeSection cs;
+    ProgramData pd;
+
+    ds.dc = 0;
+    cs.ic = 0;
+    pd.codeSection = cs;
+    pd.dataSection = ds;
 
     if (argc < 2)
     {
@@ -97,12 +106,15 @@ int main(int argc, char *argv[])
             success = EXIT_FAILURE;
         }
     }
-    if (success == EXIT_FAILURE){
+    if (success == EXIT_FAILURE)
+    {
         return EXIT_FAILURE;
     }
 
     /* process to binary */
     /* process generated .am files */
+    symbol_table = symbol_table_init();
+
     for (i = 1; i < argc; i++)
     {
         char *am_filename;
@@ -117,12 +129,15 @@ int main(int argc, char *argv[])
 
         printf("Processing AM file: %s\n", am_filename);
 
-
-
+        if (first_pass(am_filename, &symbol_table, &pd) != 0)
+        {
+            printf("Processing failed for file: %s\n", am_filename);
+            success = EXIT_FAILURE;
+        }
+        symbol_table_print_prog_data(&pd);
+        symbol_table_print(&symbol_table);
         free(am_filename);
     }
-
-
 
     return EXIT_SUCCESS;
 
@@ -147,6 +162,4 @@ int main(int argc, char *argv[])
 
     printf("%d\n", x);
     printf("%s\n", symbol);*/
-
-    
 }

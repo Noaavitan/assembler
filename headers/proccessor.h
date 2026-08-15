@@ -10,7 +10,7 @@
 
 #define MAX_LINE_LEN 81
 #define MAX_SYMBOL_LEN 31
-#define MAX_SPLITED_LINE_LEN 8
+#define MAX_SPLITED_LINE_LEN 12
 
 #define CODE_ATTR 0x01
 #define DATA_ATTR 0x02
@@ -81,19 +81,19 @@ typedef struct
 
 /* Data directives */
 
-static const char * const data_directives[] = {
+static const char *const data_directives[] = {
     "db",
     "dh",
     "dw",
     "asciz"};
 
 /* Symbol directives */
-static const char * const symbol_directives[] = {
+static const char *const symbol_directives[] = {
     "entry",
     "extern"};
 
 /* R commands */
-static const char * const r_commands[] = {
+static const char *const r_commands[] = {
     "add",
     "sub",
     "and",
@@ -104,7 +104,7 @@ static const char * const r_commands[] = {
     "mvlo"};
 
 /* I commands */
-static const char * const i_commands[] = {
+static const char *const i_commands[] = {
     "addi",
     "subi",
     "andi",
@@ -122,7 +122,7 @@ static const char * const i_commands[] = {
     "sh"};
 
 /* J commands */
-static const char * const j_commands[] = {
+static const char *const j_commands[] = {
     "jmp",
     "la",
     "call",
@@ -143,6 +143,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 /*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
 int is_a_command();
 int is_an_entry();
-void split_parse_line_by_non_empty(char *line, DynString **splitted_res);
+int split_parse_line_by_non_empty(char *line, DynString **splitted_res);
 LineType get_line_type(char *line);
 #endif

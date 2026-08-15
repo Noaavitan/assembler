@@ -74,7 +74,7 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 
 void symbol_table_print_row(SymbolTableRow *row)
 {
-    printf("   %s   |   %d   |   %d   |\n", row->name, row->attribute, row->value);
+    printf("|%8s|%12d|%8d|\n", row->name, row->attribute, row->value);
 }
 
 void symbol_table_print(SymbolTable *table)
@@ -82,7 +82,7 @@ void symbol_table_print(SymbolTable *table)
     int i;
     printf("---------------symbol table---------------\n");
     printf("size: (%ld)\n", table->size);
-    printf("|   name   |   attribute   |   value   |\n");
+    printf("|    name|   attribute|   value|\n");
     for (i = 0; i < table->size; i++)
     {
         symbol_table_print_row(&table->prows[i]);
@@ -123,25 +123,43 @@ int empty_or_comment(char *line)
     return 0;
 }
 
-void split_parse_line_by_non_empty(char *line, DynString **splitted_res)
+int split_parse_line_by_non_empty(char *line, DynString **splitted_res)
 {
     int i;
-    int split_indx = 0;
-    DynString *curr_str = string_init();
+    int len;
+    int split_indx;
+    DynString *curr_str;
 
-    for (i = 0; strlen(line); i++)
+    len = strlen(line);
+    split_indx = 0;
+    curr_str = string_init();
+
+    for (i = 0; i < len; i++)
     {
         if (line[i] != ' ' && line[i] != '\t')
         {
             append_char_to_string(curr_str, line[i]);
         }
-        else
+        else if (get_string_length(curr_str) > 0)
         {
             splitted_res[split_indx] = curr_str;
             split_indx++;
             curr_str = string_init();
         }
     }
+
+    /* Add final token */
+    if (get_string_length(curr_str) > 0)
+    {
+        splitted_res[split_indx] = curr_str;
+        split_indx++;
+    }
+    else
+    {
+        free_string(curr_str);
+    }
+
+    return split_indx;
 }
 
 LineType get_line_type(char *line)
@@ -216,7 +234,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
     /*creating max line size possebale*/
     DynString *curr_word;
     DynString *splited_line[MAX_SPLITED_LINE_LEN] = {NULL};
-    int i;
+    int i,count;
     int symbol_flag = CODE_ATTR;
     int symbol_value = 0;
 
@@ -233,13 +251,22 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
+        curr_str_index=0;
         line_number++;
 
         if (empty_or_comment(line) == -1)
         {
             continue;
         }
-        split_parse_line_by_non_empty(line, splited_line);
+        count = split_parse_line_by_non_empty(line, splited_line);
+        printf("(%d parts) ",count);
+        printf("%3d| ", line_number);
+        for (i = 0; i < count ; i++)
+        {
+            printf(", ");
+            print_string(splited_line[i]);
+            
+        }
 
         /*first, check if label exists, and if so if its valid*/
         label_status = NO_LABEL;
@@ -271,6 +298,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         }
         curr_word = splited_line[curr_str_index];
         line_type = get_line_type((char *)curr_word->data);
+        
         if (line_type == INVALID_LINE)
         {
             /*todo: handle errors*/
@@ -294,26 +322,26 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
                 /*todo: enter some value for entry*/
                 symbol_flag = ENTRY_ATTR;
             }
-            else{ 
+            else
+            {
                 symbol_flag = CODE_ATTR;
                 symbol_value = program_data->codeSection.ic;
-
             }
             /*remove :*/
-            slice_string(curr_word, 0, -1);
-            symbol_table_add_row(symbol_table, curr_word->data, symbol_value, symbol_flag);
-
+  
+            slice_string(splited_line[0], 0, -1);
+            symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag);
         }
 
         /**/
-
-        /*cleanup*/
-        free_string(curr_word);
-        for (i = 0; i <= MAX_SPLITED_LINE_LEN; i++)
+        /* cleanup */
+        /* free_string(curr_word); */
+        for (i = 0; i < count; i++)
         {
             if (splited_line[i] != NULL)
-            {
+            {   
                 free_string(splited_line[i]);
+                splited_line[i] = NULL;
             }
         }
     }
