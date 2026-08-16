@@ -307,43 +307,37 @@ LineType get_line_type(char *line)
 
     return INVALID_LINE;
 }
-void update_counter(ProgramData *program_data,
-                    LineType line_type,
-                    int split_count,
-                    int curr_str_index)
+void update_counter(ProgramData *program_data,LineType line_type, int split_count, int curr_str_index)
 {
     int number_of_values;
 
-    if (line_type == DB_DIRECTIVE ||
-        line_type == DH_DIRECTIVE ||
-        line_type == DW_DIRECTIVE)
+    if (line_type == R_COMMAND || line_type == I_COMMAND || line_type == J_COMMAND)
+    {
+        program_data->codeSection.ic += 4;
+    }
+    
+    if (line_type == DB_DIRECTIVE ||line_type == DH_DIRECTIVE ||line_type == DW_DIRECTIVE)
     {
         number_of_values = split_count - (curr_str_index + 1);
-
         if (line_type == DB_DIRECTIVE)
         {
             program_data->dataSection.dc += number_of_values;
         }
-        else if (line_type == DH_DIRECTIVE)
+        if (line_type == DH_DIRECTIVE)
         {
-            program_data->dataSection.dc += number_of_values * 2;
+            program_data->dataSection.dc += (number_of_values * 2);
         }
         else
         {
-            program_data->dataSection.dc += number_of_values * 4;
+            program_data->dataSection.dc += (number_of_values * 4);
         }
     }
-    else if (line_type == ASCIZ_DIRECTIVE)
+    if (line_type == ASCIZ_DIRECTIVE)
     {
         number_of_values = split_count - (curr_str_index + 1);
         program_data->dataSection.dc += number_of_values + 1;
     }
-    else if (line_type == R_COMMAND ||
-             line_type == I_COMMAND ||
-             line_type == J_COMMAND)
-    {
-        program_data->codeSection.ic += 4;
-    }
+
 }
 
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
