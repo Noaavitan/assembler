@@ -307,6 +307,44 @@ LineType get_line_type(char *line)
 
     return INVALID_LINE;
 }
+void update_counter(ProgramData *program_data,
+                    LineType line_type,
+                    int split_count,
+                    int curr_str_index)
+{
+    int number_of_values;
+
+    if (line_type == DB_DIRECTIVE ||
+        line_type == DH_DIRECTIVE ||
+        line_type == DW_DIRECTIVE)
+    {
+        number_of_values = split_count - (curr_str_index + 1);
+
+        if (line_type == DB_DIRECTIVE)
+        {
+            program_data->dataSection.dc += number_of_values;
+        }
+        else if (line_type == DH_DIRECTIVE)
+        {
+            program_data->dataSection.dc += number_of_values * 2;
+        }
+        else
+        {
+            program_data->dataSection.dc += number_of_values * 4;
+        }
+    }
+    else if (line_type == ASCIZ_DIRECTIVE)
+    {
+        number_of_values = split_count - (curr_str_index + 1);
+        program_data->dataSection.dc += number_of_values + 1;
+    }
+    else if (line_type == R_COMMAND ||
+             line_type == I_COMMAND ||
+             line_type == J_COMMAND)
+    {
+        program_data->codeSection.ic += 4;
+    }
+}
 
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
 {
@@ -332,12 +370,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         return 0;
     }
 
-    program_data->dataSection.dc = -4;
+    program_data->dataSection.dc = 0;
     program_data->codeSection.ic = 100;
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
-        program_data->codeSection.ic += 4;
+    
         curr_str_index = 0;
         line_number++;
 
@@ -397,7 +435,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             if (line_type == DB_DIRECTIVE || line_type == DH_DIRECTIVE || line_type == DW_DIRECTIVE || line_type == ASCIZ_DIRECTIVE)
             {
                 symbol_flag = DATA_ATTR;
-                symbol_value = program_data->codeSection.ic;
+                symbol_value = program_data->dataSection.dc;
             }
             else if (line_type == EXTERN_DIRECTIVE)
             {
@@ -413,12 +451,15 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             {
                 symbol_flag = CODE_ATTR;
                 symbol_value = program_data->codeSection.ic;
+                
             }
             /*remove :*/
 
             slice_string(splited_line[0], 0, -1);
             symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag);
         }
+
+        update_counter(program_data, line_type, split_count, curr_str_index);
 
         /**/
         /* cleanup */
