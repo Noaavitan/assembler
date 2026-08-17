@@ -103,6 +103,10 @@ static const char *const r_commands[] = {
     "mvhi",
     "mvlo"};
 
+static const int r_opcodes[] = {0, 0, 0, 0, 0, 1, 1, 1};
+
+static const int r_functs[] = {1, 2, 3, 4, 5, 1, 2, 3};
+
 /* I commands */
 static const char *const i_commands[] = {
     "addi",
@@ -119,7 +123,10 @@ static const char *const i_commands[] = {
     "lw",
     "sw",
     "lh",
-    "sh"};
+    "sh"
+};
+
+static const int i_opcodes[] = {10, 11, 12, 13, 14,15, 16, 17, 18, 19, 20, 21, 22, 23, 24};
 
 /* J commands */
 static const char *const j_commands[] = {
@@ -128,15 +135,19 @@ static const char *const j_commands[] = {
     "call",
     "hlt"};
 
-void symbol_table_print_prog_data(ProgramData *program_data);
-void symbol_table_print_command_data(commandData *commands, size_t size);
+static const int j_opcodes[] = { 30, 31, 32, 63};
+
+ProgramData program_data_init();
+void print_prog_data(ProgramData *program_data);
+void print_command_data(commandData *commands, size_t size);
 void symbol_table_print_row(SymbolTableRow *row);
 void symbol_table_print(SymbolTable *table);
 
 void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
 SymbolTable symbol_table_init();
 void symbol_table_free(SymbolTable *table);
-
+void print_command_binary(commandData command);
+void print_splitted_line(DynString** splited_line, int line_number, int split_count);
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
 /*todo: check if line type works here and change the name in preproccessor*/
 /*Line_type macro_check_line_type();*/

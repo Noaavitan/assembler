@@ -80,16 +80,7 @@ int main(int argc, char *argv[])
     int success = EXIT_SUCCESS;
     SymbolTable symbol_table;
 
-    DataSection ds;
-    CodeSection cs;
-    ProgramData pd;
-
-    ds.dc = 0;
-    ds.size = 0;
-    cs.ic = 100;
-    cs.size = 0;
-    pd.codeSection = cs;
-    pd.dataSection = ds;
+    ProgramData pd = program_data_init();
 
     if (argc < 2)
     {
@@ -136,32 +127,11 @@ int main(int argc, char *argv[])
             printf("Processing failed for file: %s\n", am_filename);
             success = EXIT_FAILURE;
         }
-        symbol_table_print_prog_data(&pd);
+        print_prog_data(&pd);
         symbol_table_print(&symbol_table);
+        symbol_table_free(&symbol_table);
         free(am_filename);
     }
 
     return EXIT_SUCCESS;
-
-    /*commandData data[] = {1, 2, 3};
-    i32 x = 42;
-    SymbolName symbol = "noa";
-    DataSection ds;
-    CodeSection cs;
-    ProgramData pd;
-
-    ds.commands = data;
-    ds.ic = 0;
-
-    cs.ic = 0;
-    cs.commands = data;
-    cs.size = sizeof(data) / sizeof(commandData);
-
-    pd.codeSection = cs;
-    pd.dataSection = ds;
-
-    symbol_table_print_prog_data(&pd);
-
-    printf("%d\n", x);
-    printf("%s\n", symbol);*/
 }

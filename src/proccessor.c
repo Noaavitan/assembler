@@ -1,6 +1,23 @@
 #include "proccessor.h"
 
-void symbol_table_print_prog_data(ProgramData *program_data)
+ProgramData program_data_init(){
+    DataSection ds;
+    CodeSection cs;
+    ProgramData pd;
+
+    ds.dc = 0;
+    ds.size = 0;
+    ds.commands = NULL;
+    cs.ic = 100;
+    cs.size = 0;
+    cs.commands = NULL;
+
+    pd.codeSection = cs;
+    pd.dataSection = ds;
+    return pd;
+}
+
+void print_prog_data(ProgramData *program_data)
 {
     commandData *ds_data = program_data->dataSection.commands;
     size_t *ds_data_size = program_data->dataSection.size;
@@ -10,25 +27,27 @@ void symbol_table_print_prog_data(ProgramData *program_data)
     printf("data section:\n");
     printf(" -dc %d\n", program_data->dataSection.dc);
     printf(" -commands ");
-    symbol_table_print_command_data(ds_data, ds_data_size);
+    print_command_data(ds_data, ds_data_size);
 
     printf("\ncode section:\n");
     printf(" -ic %d\n", program_data->codeSection.ic);
     printf(" -size %ld\n", program_data->codeSection.size);
     printf(" -commands ");
-    symbol_table_print_command_data(cs_data, cs_data_size);
+    print_command_data(cs_data, cs_data_size);
     printf("-----------------------------\n");
 }
 
-void symbol_table_print_command_data(commandData *commands, size_t size)
+void print_command_data(commandData *commands, size_t size)
 {
     int i;
-    printf("(%ld)[", size);
+    printf("(%ld)\n", size);
     for (i = 0; i < size; i++)
     {
-        printf("%d, ", commands[i]);
+        printf("  | ");
+        print_command_binary(commands[i]);
+        printf("|\n");
     }
-    printf("]\n");
+    printf("\n");
 }
 
 SymbolTable symbol_table_init()
@@ -100,14 +119,15 @@ void symbol_table_print_row(SymbolTableRow *row)
 void symbol_table_print(SymbolTable *table)
 {
     int i;
-    printf("---------------symbol table---------------\n");
+    printf("-----------symbol table-----------\n");
     printf("size: (%ld)\n", table->size);
-    printf("|    name|   value|   attribute|\n--------------------------------\n");
+    printf("|    name|   value|   attribute|\n");
+    printf("--------------------------------\n");
     for (i = 0; i < table->size; i++)
     {
         symbol_table_print_row(&table->prows[i]);
     }
-    printf("\n-----------------------------------------\n");
+    printf("\n---------------------------------\n");
 }
 
 void symbol_table_free(SymbolTable *table)
@@ -197,9 +217,7 @@ int expand_asciz_strings(DynString ***strings, int *count)
         return 1;
     }
     /* resize array */
-    new_array = realloc(
-        splitted,
-        new_count * sizeof(*splitted));
+    new_array = realloc(splitted, new_count * sizeof(*splitted));
 
     if (new_array == NULL)
     {
@@ -232,8 +250,6 @@ int expand_asciz_strings(DynString ***strings, int *count)
     }
 
     free_string(string_to_split);
-
-    /* THIS IS IMPORTANT */
     *count = new_count;
 
     return 1;
@@ -307,7 +323,8 @@ LineType get_line_type(char *line)
 
     return INVALID_LINE;
 }
-void update_counter(ProgramData *program_data,LineType line_type, int split_count, int curr_str_index)
+
+void update_counter(ProgramData *program_data, LineType line_type, int split_count, int start_of_command_index)
 {
     int number_of_values;
 
@@ -315,15 +332,15 @@ void update_counter(ProgramData *program_data,LineType line_type, int split_coun
     {
         program_data->codeSection.ic += 4;
     }
-    
-    if (line_type == DB_DIRECTIVE ||line_type == DH_DIRECTIVE ||line_type == DW_DIRECTIVE)
+
+    if (line_type == DB_DIRECTIVE || line_type == DH_DIRECTIVE || line_type == DW_DIRECTIVE)
     {
-        number_of_values = split_count - (curr_str_index + 1);
+        number_of_values = split_count - (start_of_command_index + 1);
         if (line_type == DB_DIRECTIVE)
         {
             program_data->dataSection.dc += number_of_values;
         }
-        if (line_type == DH_DIRECTIVE)
+        else if (line_type == DH_DIRECTIVE)
         {
             program_data->dataSection.dc += (number_of_values * 2);
         }
@@ -334,10 +351,293 @@ void update_counter(ProgramData *program_data,LineType line_type, int split_coun
     }
     if (line_type == ASCIZ_DIRECTIVE)
     {
-        number_of_values = split_count - (curr_str_index + 1);
+        number_of_values = split_count - (start_of_command_index + 1);
         program_data->dataSection.dc += number_of_values + 1;
     }
+}
 
+commandData encode_r_command(DynString **splited_line, int start_of_command_index)
+{
+    int i;
+    int rs, rt, rd;
+    commandData command = 0;
+    size_t commands_len = sizeof(r_commands) / sizeof(r_commands[0]);
+    for (i = 0; i < commands_len; i++)
+    {
+        if (!compare_to_char_arr(splited_line[start_of_command_index], r_commands[i]))
+        {
+            break;
+        }
+    }
+
+    if (i == commands_len)
+    {
+        return 0;
+    }
+
+    /* add sub and or nor */
+    if (i < 5)
+    {
+        rs = atoi(splited_line[start_of_command_index + 1]->data + 1);
+        rt = atoi(splited_line[start_of_command_index + 2]->data + 1);
+        rd = atoi(splited_line[start_of_command_index + 3]->data + 1);
+    }
+
+    /* move, mvhi, mvlo */
+    else
+    {
+        rs = atoi(splited_line[start_of_command_index + 1]->data + 1);
+        rt = 0;
+        rd = atoi(splited_line[start_of_command_index + 2]->data + 1);
+    }
+
+    command |= r_opcodes[i] << 26;
+    command |= rs << 21;
+    command |= rt << 16;
+    command |= rd << 11;
+    command |= r_functs[i] << 6;
+
+    return command;
+}
+
+commandData encode_i_command(DynString **splited_line, int start_of_command_index)
+{
+    int i;
+    int rs, rt, immed;
+    commandData command = 0;
+    size_t commands_len = sizeof(i_commands) / sizeof(i_commands[0]);
+
+    for (i = 0; i < commands_len; i++)
+    {
+        if (!compare_to_char_arr(splited_line[start_of_command_index], i_commands[i]))
+        {
+            break;
+        }
+    }
+
+    if (i == commands_len)
+    {
+        return 0;
+    }
+
+    if (i >= 5 && i <= 8)
+    {
+        rs = atoi(splited_line[start_of_command_index + 1]->data + 1);
+        rt = atoi(splited_line[start_of_command_index + 2]->data + 1);
+        immed = 0;
+    }
+
+    else
+    {
+        rs = atoi(splited_line[start_of_command_index + 1]->data + 1);
+        immed = atoi(splited_line[start_of_command_index + 2]->data);
+        rt = atoi(splited_line[start_of_command_index + 3]->data + 1);
+    }
+
+    command |= i_opcodes[i] << 26;
+    command |= rs << 21;
+    command |= rt << 16;
+    command |= immed & 0xFFFF;
+
+    return command;
+}
+
+commandData encode_j_command(DynString **splited_line, int start_of_command_index)
+{
+    int i;
+    int reg = 0;
+    int address = 0;
+    uint32_t command = 0;
+    size_t commands_len = sizeof(j_commands) / sizeof(j_commands[0]);
+
+    for (i = 0; i < commands_len; i++)
+    {
+        if (!compare_to_char_arr(splited_line[start_of_command_index], j_commands[i]))
+        {
+            break;
+        }
+    }
+
+    if (i == commands_len)
+    {
+        return 0;
+    }
+
+    if (i == 0)
+    {
+        if (splited_line[start_of_command_index + 1]->data[0] == '$')
+        {
+            reg = 1;
+            address = atoi(splited_line[start_of_command_index + 1]->data + 1);
+        }
+        else
+        {
+            reg = 0;
+            address = 0;
+        }
+    }
+    else if (i == 1 || i == 2)
+    {
+        reg = 0;
+        address = 0;
+    }
+    else
+    {
+        reg = 0;
+        address = 0;
+    }
+
+    command |= ((uint32_t)j_opcodes[i]) << 26;
+    command |= ((uint32_t)reg) << 25;
+    command |= ((uint32_t)address) & 0x1FFFFFF;
+
+    return (commandData)command;
+}
+
+int add_command_to_code_section(CodeSection *code_section, commandData command)
+{
+    commandData *commands;
+    commands = realloc(code_section->commands, (code_section->size + 1) * sizeof(commandData));
+
+    if (commands == NULL)
+    {
+        return 0;
+    }
+    code_section->commands = commands;
+    code_section->commands[code_section->size] = command;
+    code_section->size++;
+
+    return 1;
+}
+
+void print_command_binary(commandData command)
+{
+    int i;
+    for (i = 31; i >= 0; i--)
+    {
+        printf("%u", ((uint32_t)command >> i) & 1);
+        if (i % 8 == 0)
+        {
+            printf(" ");
+        }
+    }
+}
+
+int add_byte_to_data_section(DataSection *data_section, commandData value)
+{
+    commandData *temp;
+    temp = realloc(data_section->commands, (data_section->size + 1) * sizeof(commandData));
+    if (temp == NULL)
+    {
+        return 0;
+    }
+
+    data_section->commands = temp;
+    data_section->commands[data_section->size] = value;
+    data_section->size++;
+
+    return 1;
+}
+
+int encode_data(DynString **splited_line, int curr_str_index, int split_count, DataSection *data_section, LineType line_type)
+{
+    int i;
+    int value;
+    uint32_t uvalue;
+    int status = 0;
+    if (line_type == DB_DIRECTIVE)
+    {
+        for (i = curr_str_index + 1; i < split_count; i++)
+        {
+            value = atoi(splited_line[i]->data);
+            if (!add_byte_to_data_section(data_section, value & 0xFF))
+            {
+                return 0;
+            }
+        }
+    }
+
+    else if (line_type == DH_DIRECTIVE)
+    {
+        for (i = curr_str_index + 1; i < split_count; i++)
+        {
+            value = atoi(splited_line[i]->data);
+            uvalue = (uint32_t)value;
+            status = 1;
+
+            status &= add_byte_to_data_section(data_section, uvalue & 0xFF);
+            status &= add_byte_to_data_section(data_section, (uvalue >> 8) & 0xFF);
+
+            if (!status)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (line_type == DW_DIRECTIVE)
+    {
+        for (i = curr_str_index + 1; i < split_count; i++)
+        {
+            value = atoi(splited_line[i]->data);
+            uvalue = (uint32_t)value;
+            status = 1;
+
+            status &= add_byte_to_data_section(data_section, uvalue & 0xFF);
+            status &= add_byte_to_data_section(data_section, (uvalue >> 8) & 0xFF);
+            status &= add_byte_to_data_section(data_section, (uvalue >> 16) & 0xFF);
+            status &= add_byte_to_data_section(data_section, (uvalue >> 24) & 0xFF);
+
+            if (!status)
+            {
+                return 0;
+            }
+        }
+    }
+    else if (line_type == ASCIZ_DIRECTIVE)
+    {
+        for (i = curr_str_index + 1; i < split_count; i++)
+        {
+            if (!add_byte_to_data_section(data_section, (unsigned char)splited_line[i]->data[0]))
+            {
+                return 0;
+            }
+        }
+        if (!add_byte_to_data_section(data_section, 0))
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+void print_splitted_line(DynString **splited_line, int line_number, int split_count)
+{
+    int i;
+    int spaces = 25;
+    printf("%3d |", line_number);
+    for (i = 0; i < split_count; i++)
+    {
+        print_string(splited_line[i]);
+        printf(" ");
+        spaces -= get_string_length(splited_line[i]) + 1;
+    }
+    for (i = 0; i < spaces; i++)
+    {
+        printf(" ");
+    }
+    printf(" -> (%d parts) [", split_count);
+    for (i = 0; i < split_count; i++)
+    {
+        if (i != 0)
+        {
+            printf(", ");
+        }
+        printf("\"");
+        print_string(splited_line[i]);
+        printf("\"");
+    }
+    printf("]\n");
 }
 
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
@@ -348,8 +648,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
     Label_type label_status;
     LineType line_type;
     char *rest_of_line;
-    int curr_str_index = 0;
-    /*creating max line size possebale*/
+    int start_of_command_index = 0;
     DynString *curr_word;
     DynString **splited_line;
     int i, split_count;
@@ -369,8 +668,8 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
-    
-        curr_str_index = 0;
+
+        start_of_command_index = 0;
         line_number++;
 
         if (empty_or_comment(line) == -1)
@@ -378,18 +677,10 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             continue;
         }
         splited_line = split_parse_line_by_non_empty(line, &split_count);
-        printf("(%d parts) ", split_count);
-        printf("%3d| ", line_number);
-        for (i = 0; i < split_count; i++)
-        {
-            printf(", ");
-            print_string(splited_line[i]);
-        }
-        printf("\n");
-
+        print_splitted_line(splited_line, line_number, split_count);
         /*first, check if label exists, and if so if its valid*/
         label_status = NO_LABEL;
-        curr_word = splited_line[curr_str_index];
+        curr_word = splited_line[start_of_command_index];
         if (curr_word->data[get_string_length(curr_word) - 1] == ':')
         {
             if (get_string_length(splited_line[0]) > MAX_SYMBOL_LEN)
@@ -407,15 +698,16 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
         /*check line type*/
         /*check if command*/
+
         if (label_status == NO_LABEL)
         {
-            curr_str_index = 0;
+            start_of_command_index = 0;
         }
         else
         {
-            curr_str_index = 1;
+            start_of_command_index = 1;
         }
-        curr_word = splited_line[curr_str_index];
+        curr_word = splited_line[start_of_command_index];
         line_type = get_line_type((char *)curr_word->data);
 
         if (line_type == INVALID_LINE)
@@ -445,17 +737,55 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             {
                 symbol_flag = CODE_ATTR;
                 symbol_value = program_data->codeSection.ic;
-                
             }
-            /*remove :*/
-
             slice_string(splited_line[0], 0, -1);
             symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag);
         }
+        if (line_type == R_COMMAND)
+        {
+            commandData command;
 
-        update_counter(program_data, line_type, split_count, curr_str_index);
+            command = encode_r_command(splited_line, start_of_command_index);
 
-        /**/
+            if (!add_command_to_code_section(&program_data->codeSection, command))
+            {
+                printf("error adding R command\n");
+            }
+        }
+        else if (line_type == I_COMMAND)
+        {
+            commandData command;
+
+            command = encode_i_command(splited_line, start_of_command_index);
+
+            if (!add_command_to_code_section(&program_data->codeSection, command))
+            {
+                printf("error adding I command\n");
+            }
+        }
+        else if (line_type == J_COMMAND)
+        {
+            commandData command;
+
+            command = encode_j_command(splited_line, start_of_command_index);
+
+            if (!add_command_to_code_section(&program_data->codeSection, command))
+            {
+                printf("error adding J command\n");
+            }
+        }
+        if (line_type == DB_DIRECTIVE ||
+            line_type == DH_DIRECTIVE ||
+            line_type == DW_DIRECTIVE ||
+            line_type == ASCIZ_DIRECTIVE)
+        {
+            if (!encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type))
+            {
+                printf("error adding data\n");
+            }
+        }
+        update_counter(program_data, line_type, split_count, start_of_command_index);
+
         /* cleanup */
         /* free_string(curr_word); */
         for (i = 0; i < split_count; i++)
@@ -464,5 +794,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         }
         free(splited_line);
     }
+
     return 0;
 }
