@@ -35,7 +35,7 @@ char *get_string_as_char_arr(DynString *str);
 
 void print_string(DynString *str);
 
-int compare_to_char_arr(DynString *str, char *c);
+int compare_to_char_arr(DynString *str, const char *c);
 
 void slice_string(DynString *str, int start, int end);
 

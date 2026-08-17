@@ -1,6 +1,7 @@
 #include "proccessor.h"
 
-ProgramData program_data_init(){
+ProgramData program_data_init()
+{
     DataSection ds;
     CodeSection cs;
     ProgramData pd;
@@ -635,6 +636,23 @@ void print_splitted_line(DynString **splited_line, int line_number, int split_co
     printf("]\n");
 }
 
+void free_splitted_line(DynString **splited_line, int split_count)
+{
+    int i;
+
+    if (splited_line == NULL)
+    {
+        return;
+    }
+
+    for (i = 0; i < split_count; i++)
+    {
+        free_string(splited_line[i]);
+    }
+
+    free(splited_line);
+}
+
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
 {
     FILE *fp;
@@ -682,6 +700,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             {
                 /*bad label*/
                 /*todo: handle error*/
+                free_splitted_line(splited_line, split_count);
                 continue;
             }
             /* todo:if label is save word or a macro name*/
@@ -708,6 +727,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         if (line_type == INVALID_LINE)
         {
             /*todo: handle errors*/
+            free_splitted_line(splited_line, split_count);
             continue;
         }
         if (label_status == GOOD_LABEL)
@@ -717,16 +737,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             {
                 symbol_flag = DATA_ATTR;
                 symbol_value = program_data->dataSection.dc;
-            }
-            else if (line_type == EXTERN_DIRECTIVE)
-            {
-                symbol_flag = EXTERN_ATTR;
-                symbol_value = 0;
-            }
-            else if (line_type == ENTRY_DIRECTIVE)
-            {
-                /*todo: enter some value for entry*/
-                symbol_flag = ENTRY_ATTR;
             }
             else
             {
@@ -769,6 +779,18 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
                 printf("error adding J command\n");
             }
         }
+        if (line_type == EXTERN_DIRECTIVE)
+        {
+            char *extern_symbol;
+
+            extern_symbol = splited_line[start_of_command_index + 1]->data;
+
+            symbol_table_add_row(
+                symbol_table,
+                extern_symbol,
+                0,
+                EXTERN_ATTR);
+        }
         if (line_type == DB_DIRECTIVE ||
             line_type == DH_DIRECTIVE ||
             line_type == DW_DIRECTIVE ||
@@ -782,13 +804,15 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         update_counter(program_data, line_type, split_count, start_of_command_index);
 
         /* cleanup */
-        /* free_string(curr_word); */
-        for (i = 0; i < split_count; i++)
-        {
-            free_string(splited_line[i]);
-        }
-        free(splited_line);
+        free_splitted_line(splited_line, split_count);
     }
-
+    fclose(fp);
+    for (i = 0; i < symbol_table->size; i++)
+    {
+        if (symbol_table->prows[i].attribute & DATA_ATTR)
+        {
+            symbol_table->prows[i].value += program_data->codeSection.ic;
+        }
+    }
     return 0;
 }

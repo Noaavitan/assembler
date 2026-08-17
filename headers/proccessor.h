@@ -184,6 +184,7 @@ SymbolTable symbol_table_init();
 void symbol_table_free(SymbolTable *table);
 void print_command_binary(commandData command);
 void print_splitted_line(DynString **splited_line, int line_number, int split_count);
+void free_splitted_line(DynString **splited_line, int split_count);
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
 /*todo: check if line type works here and change the name in preproccessor*/
 /*Line_type macro_check_line_type();*/

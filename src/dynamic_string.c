@@ -270,7 +270,7 @@ void print_string(DynString *str)
     printf("%s", str->data);
 }
 
-int compare_to_char_arr(DynString *str, char *c)
+int compare_to_char_arr(DynString *str, const char *c)
 {
     if (str == NULL || str->data == NULL)
     {
@@ -315,12 +315,7 @@ DynString **split_string(DynString *str, char *delimiters, int *count)
 {
     DynString **result;
     DynString *curr_str;
-    int word_count;
-    int word_index;
-    int in_word;
-    int i;
-    int j;
-    char* raw_str = str->data; 
+    int word_count, word_index, in_word, i, j;
 
     if (str->data == NULL || delimiters == NULL || count == NULL)
     {
@@ -406,7 +401,7 @@ DynString **split_string(DynString *str, char *delimiters, int *count)
         }
     }
 
-    /* Add final element */
+    /* add final element */
     if (curr_str != NULL)
     {
         result[word_index] = curr_str;

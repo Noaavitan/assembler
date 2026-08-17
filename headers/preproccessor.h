@@ -6,11 +6,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "dynamic_string.h"
 
 #define MAX_LINE_LEN 81 /*TODO-page 32- 81?*/
 #define MAX_NAME_LEN 21 /* TODO: לבדוק מה המקסימום */
-typedef unsigned char MacroName[MAX_NAME_LEN];
+typedef char MacroName[MAX_NAME_LEN];
 typedef struct
 {
     MacroName name;
