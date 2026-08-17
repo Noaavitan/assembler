@@ -297,7 +297,7 @@ LineType get_line_type(char *line)
         return INVALID_LINE;
     }
 
-    for (i = 0; i < sizeof(r_commands) / sizeof(r_commands[0]); i++)
+    for (i = 0; i < R_COMMANDS_SIZE; i++)
     {
         if (strcmp(line, r_commands[i]) == 0)
         {
@@ -305,7 +305,7 @@ LineType get_line_type(char *line)
         }
     }
 
-    for (i = 0; i < sizeof(i_commands) / sizeof(i_commands[0]); i++)
+    for (i = 0; i < I_COMMANDS_SIZE; i++)
     {
         if (strcmp(line, i_commands[i]) == 0)
         {
@@ -313,7 +313,7 @@ LineType get_line_type(char *line)
         }
     }
 
-    for (i = 0; i < sizeof(j_commands) / sizeof(j_commands[0]); i++)
+    for (i = 0; i < J_COMMANDS_SIZE; i++)
     {
         if (strcmp(line, j_commands[i]) == 0)
         {
@@ -361,8 +361,7 @@ commandData encode_r_command(DynString **splited_line, int start_of_command_inde
     int i;
     int rs, rt, rd;
     commandData command = 0;
-    size_t commands_len = sizeof(r_commands) / sizeof(r_commands[0]);
-    for (i = 0; i < commands_len; i++)
+    for (i = 0; i < R_COMMANDS_SIZE; i++)
     {
         if (!compare_to_char_arr(splited_line[start_of_command_index], r_commands[i]))
         {
@@ -370,7 +369,7 @@ commandData encode_r_command(DynString **splited_line, int start_of_command_inde
         }
     }
 
-    if (i == commands_len)
+    if (i == R_COMMANDS_SIZE)
     {
         return 0;
     }
@@ -405,9 +404,7 @@ commandData encode_i_command(DynString **splited_line, int start_of_command_inde
     int i;
     int rs, rt, immed;
     commandData command = 0;
-    size_t commands_len = sizeof(i_commands) / sizeof(i_commands[0]);
-
-    for (i = 0; i < commands_len; i++)
+    for (i = 0; i < I_COMMANDS_SIZE; i++)
     {
         if (!compare_to_char_arr(splited_line[start_of_command_index], i_commands[i]))
         {
@@ -415,7 +412,7 @@ commandData encode_i_command(DynString **splited_line, int start_of_command_inde
         }
     }
 
-    if (i == commands_len)
+    if (i == I_COMMANDS_SIZE)
     {
         return 0;
     }
@@ -448,9 +445,7 @@ commandData encode_j_command(DynString **splited_line, int start_of_command_inde
     int reg = 0;
     int address = 0;
     uint32_t command = 0;
-    size_t commands_len = sizeof(j_commands) / sizeof(j_commands[0]);
-
-    for (i = 0; i < commands_len; i++)
+    for (i = 0; i < J_COMMANDS_SIZE; i++)
     {
         if (!compare_to_char_arr(splited_line[start_of_command_index], j_commands[i]))
         {
@@ -458,7 +453,7 @@ commandData encode_j_command(DynString **splited_line, int start_of_command_inde
         }
     }
 
-    if (i == commands_len)
+    if (i == J_COMMANDS_SIZE)
     {
         return 0;
     }
