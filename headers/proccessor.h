@@ -173,24 +173,35 @@ static const char *const j_commands[] = {
     HLT_COMMAND_NAME};
 static const int j_opcodes[] = {30, 31, 32, 63};
 
+/* program data funcs */
 ProgramData program_data_init();
 void print_prog_data(ProgramData *program_data);
 void print_command_data(commandData *commands, size_t size);
+void program_data_free(ProgramData *program_data);
+
+/* symbol table funcs */
+SymbolTable symbol_table_init();
 void symbol_table_print_row(SymbolTableRow *row);
 void symbol_table_print(SymbolTable *table);
-
 void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
-SymbolTable symbol_table_init();
+SymbolTableRow *symbol_table_find(SymbolTable *table, char *name);
 void symbol_table_free(SymbolTable *table);
+
+/* util funcs*/
 void print_command_binary(commandData command);
 void print_splitted_line(DynString **splited_line, int line_number, int split_count);
 void free_splitted_line(DynString **splited_line, int split_count);
-int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
-/*todo: check if line type works here and change the name in preproccessor*/
-/*Line_type macro_check_line_type();*/
-/*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
 int is_a_command();
 int is_an_entry();
 DynString **split_parse_line_by_non_empty(char *line, int *count);
 LineType get_line_type(char *line);
+
+/* logic */
+int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
+int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
+
+/*todo: check if line type works here and change the name in preproccessor*/
+/*Line_type macro_check_line_type();*/
+/*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
+
 #endif

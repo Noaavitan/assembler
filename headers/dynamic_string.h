@@ -29,6 +29,8 @@ int append_string(DynString *str, char *text);
 
 int append_char_to_string(DynString *str, char character);
 
+char string_char_at(DynString *str, int i);
+
 size_t get_string_length(DynString *str);
 
 char *get_string_as_char_arr(DynString *str);

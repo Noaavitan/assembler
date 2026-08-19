@@ -8,7 +8,6 @@
 DynString *string_init()
 {
     DynString *str;
-
     str = malloc(sizeof(*str));
 
     if (str == NULL)
@@ -17,7 +16,6 @@ DynString *string_init()
     }
 
     str->data = malloc(INITIAL_STRING_SIZE);
-
     if (str->data == NULL)
     {
         free(str);
@@ -240,6 +238,32 @@ int append_char_to_string(DynString *str, char character)
     return 1;
 }
 
+char string_char_at(DynString *str, int i)
+{
+    int index;
+
+    if (str == NULL || str->data == NULL)
+    {
+        return '\0';
+    }
+
+    if (i < 0)
+    {
+        index = (int)str->length + i;
+    }
+    else
+    {
+        index = i;
+    }
+
+    if (index < 0 || index >= (int)str->length)
+    {
+        return '\0';
+    }
+
+    return str->data[index];
+}
+
 size_t get_string_length(DynString *str)
 {
     if (str == NULL)
@@ -290,23 +314,24 @@ void slice_string(DynString *str, int start, int end)
     int length;
     int new_size;
     int i;
-
     length = get_string_length(str);
 
-    if (end < 0) {
+    if (end < 0)
+    {
         end = length + end;
     }
 
-    if (start < 0 || start > length || end < start || end > length) {
+    if (start < 0 || start > length || end < start || end > length)
+    {
         return;
     }
 
     new_size = end - start;
 
-    for (i = 0; i < new_size; i++) {
+    for (i = 0; i < new_size; i++)
+    {
         str->data[i] = str->data[start + i];
     }
-
     str->data[new_size] = '\0';
     str->length = new_size;
 }

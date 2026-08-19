@@ -51,6 +51,24 @@ void print_command_data(commandData *commands, size_t size)
     printf("\n");
 }
 
+void program_data_free(ProgramData *program_data)
+{
+    if (program_data == NULL)
+    {
+        return;
+    }
+
+    free(program_data->dataSection.commands);
+    program_data->dataSection.commands = NULL;
+    program_data->dataSection.size = 0;
+    program_data->dataSection.dc = 0;
+
+    free(program_data->codeSection.commands);
+    program_data->codeSection.commands = NULL;
+    program_data->codeSection.size = 0;
+    program_data->codeSection.ic = 100;
+}
+
 SymbolTable symbol_table_init()
 {
     SymbolTable table;
@@ -96,7 +114,6 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 
 void symbol_table_print_row(SymbolTableRow *row)
 {
-    int not_first = 0;
     printf("|%8s|%8d|", row->name, row->value);
     if (row->attribute & CODE_ATTR)
     {
@@ -199,7 +216,7 @@ int expand_asciz_strings(DynString ***strings, int *count)
     }
     string_to_split = splitted[i + 1];
     len = get_string_length(string_to_split);
-    if (len < 2 || string_to_split->data[0] != '"' || string_to_split->data[len - 1] != '"')
+    if (len < 2 || string_char_at(string_to_split, 0) != '"' || string_char_at(string_to_split, -1) != '"')
     {
         return 0;
     }
@@ -230,8 +247,6 @@ int expand_asciz_strings(DynString ***strings, int *count)
 
     for (j = 0; j < char_count; j++)
     {
-        DynString *new_string;
-
         new_string = string_init();
 
         if (new_string == NULL)
@@ -239,9 +254,7 @@ int expand_asciz_strings(DynString ***strings, int *count)
             return 0;
         }
 
-        if (!append_char_to_string(
-                new_string,
-                string_to_split->data[j + 1]))
+        if (!append_char_to_string(new_string, string_char_at(string_to_split, j + 1)))
         {
             free_string(new_string);
             return 0;
@@ -461,7 +474,7 @@ commandData encode_j_command(DynString **splited_line, int start_of_command_inde
 
     if (i == 0)
     {
-        if (splited_line[start_of_command_index + 1]->data[0] == '$')
+        if (string_char_at(splited_line[start_of_command_index + 1], 0) == '$')
         {
             reg = 1;
             address = atoi(splited_line[start_of_command_index + 1]->data + 1);
@@ -607,6 +620,26 @@ int encode_data(DynString **splited_line, int curr_str_index, int split_count, D
     return 1;
 }
 
+SymbolTableRow *symbol_table_find(SymbolTable *table, char *name)
+{
+    size_t i;
+
+    if (table == NULL || name == NULL)
+    {
+        return NULL;
+    }
+
+    for (i = 0; i < table->size; i++)
+    {
+        if (strcmp(table->prows[i].name, name) == 0)
+        {
+            return &table->prows[i];
+        }
+    }
+
+    return NULL;
+}
+
 void print_splitted_line(DynString **splited_line, int line_number, int split_count)
 {
     int i;
@@ -660,7 +693,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
     int line_number = 0;
     Label_type label_status;
     LineType line_type;
-    char *rest_of_line;
     int start_of_command_index = 0;
     DynString *curr_word;
     DynString **splited_line;
@@ -694,7 +726,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         /*first, check if label exists, and if so if its valid*/
         label_status = NO_LABEL;
         curr_word = splited_line[start_of_command_index];
-        if (curr_word->data[get_string_length(curr_word) - 1] == ':')
+        if (string_char_at(curr_word, -1) == ':')
         {
             if (get_string_length(splited_line[0]) > MAX_SYMBOL_LEN)
             {
@@ -814,5 +846,175 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             symbol_table->prows[i].value += program_data->codeSection.ic;
         }
     }
+    return 0;
+}
+
+int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
+{
+    FILE *fp;
+    char line[MAX_LINE_LEN];
+    int i, split_count, start_of_command_index, cur_address;
+    DynString **splited_line;
+    DynString *curr_word;
+    DynString *operand;
+    SymbolTableRow *symbol;
+    int line_number = 0;
+    int code_index = 0;
+    int command_index;
+    int distance;
+
+    LineType line_type;
+    uint32_t command;
+    uint32_t value_bits;
+    /*open the first pass outpot*/
+    fp = fopen(am_file, "r");
+    /**/
+    /* check that the data for the second pass is valid */
+    if (am_file == NULL || symbol_table == NULL || program_data == NULL || fp == NULL)
+    {
+        printf("second pass error- null data\n");
+        return -1;
+    }
+    /*handle each line */
+    while (fgets(line, MAX_LINE_LEN, fp) != NULL)
+    {
+        line_number++;
+
+        /* skip empty lines and comments */
+        if (empty_or_comment(line) == -1)
+        {
+            continue;
+        }
+
+          /* split line into words */
+        splited_line = split_parse_line_by_non_empty(line, &split_count);
+        if (splited_line == NULL)
+        {
+            fclose(fp);
+            printf("splited line null\n");
+            return -1;
+        }
+
+        /* skip the label in the line  */
+        start_of_command_index = 0;
+        if (string_char_at(splited_line[0], -1) == ':')
+        {
+            start_of_command_index = 1;
+        }
+        /* get the line type and handle each type */
+        curr_word = splited_line[start_of_command_index];
+        line_type = get_line_type(curr_word->data);
+
+        if (line_type == ENTRY_DIRECTIVE)
+        {
+            symbol = symbol_table_find(symbol_table, splited_line[start_of_command_index + 1]->data);
+
+            if (symbol != NULL)
+            {
+                symbol->attribute |= ENTRY_ATTR;
+            }
+            else
+            {
+                printf("symbol not found in line %d\n", line_number);
+            }
+        }
+        /*
+        * I commands (bne, beq,blt, bgt)
+        * if the command uses a label  we find the address  and calculate the distance from the command */
+        else if (line_type == I_COMMAND)
+        {
+            command_index = -1;
+
+            for (i = 0; i < I_COMMANDS_SIZE; i++)
+            {
+                if (!compare_to_char_arr(curr_word, i_commands[i]))
+                {
+                    command_index = i;
+                    break;
+                }
+            }
+
+            if (command_index >= 5 && command_index <= 8)
+            {
+                operand = splited_line[start_of_command_index + 3];
+
+                symbol = symbol_table_find(symbol_table, operand->data);
+                if (symbol != NULL)
+                {
+                    cur_address = 100 + code_index * 4;
+                    distance = symbol->value - cur_address;
+
+                    command = (uint32_t)program_data->codeSection.commands[code_index];
+                    command &= 0xFFFF0000u;
+
+                    value_bits = (uint32_t)distance & 0xFFFFu;
+                    command |= value_bits;
+
+                    program_data->codeSection.commands[code_index] = (commandData)command;
+                }
+                else
+                {
+                    printf("symbol not found in line %d\n", line_number);
+                }
+            }
+            code_index++;
+        }
+        /*j command- Find the label and insert the address into commandand if its external save the address where it is used*/
+        else if (line_type == J_COMMAND)
+        {
+            command_index = -1;
+
+            for (i = 0; i < J_COMMANDS_SIZE; i++)
+            {
+                if (!compare_to_char_arr(curr_word, j_commands[i]))
+                {
+                    command_index = i;
+                    break;
+                }
+            }
+            if (command_index != 3)
+            {
+                operand = splited_line[start_of_command_index + 1];
+
+                if (!(command_index == 0 && string_char_at(operand, 0) == '$'))
+                {
+                    symbol = symbol_table_find(symbol_table, operand->data);
+
+                    if (symbol != NULL)
+                    {
+                        cur_address = 100 + code_index * 4;
+                        if (symbol->attribute & EXTERN_ATTR)
+                        {
+                            symbol_table_add_row(symbol_table, operand->data, cur_address, EXTERN_ATTR);
+                        }
+                        else
+                        {
+                            command = (uint32_t)program_data->codeSection.commands[code_index];
+                            command &= ~0x1FFFFFFu;
+                            value_bits = (uint32_t)symbol->value & 0x1FFFFFFu;
+                            command |= value_bits;
+
+                            program_data->codeSection.commands[code_index] = (commandData)command;
+                        }
+                    }
+                    else
+                    {
+                        printf("symbol not found in line %d\n", line_number);
+                    }
+                }
+            }
+
+            code_index++;
+        }
+         /* r command handeled in the first pass */
+        else if (line_type == R_COMMAND)
+        {
+            code_index++;
+        }
+          /* free the memory for the line we cheched*/
+        free_splitted_line(splited_line, split_count);
+    }
+
+    fclose(fp);
     return 0;
 }

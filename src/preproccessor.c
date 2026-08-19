@@ -2,7 +2,6 @@
 /*todo: לוודא את הגודל תווית ואת הגודל שורה */
 /*todo: לאסוף את כל השגיאות ולהדפיס אותן בסוף*/
 
-
 MacroTable macro_table_init(void)
 {
     MacroTable table;
@@ -61,12 +60,7 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
 
     if (strlen(name) >= MAX_NAME_LEN)
     {
-        fprintf(
-            stderr,
-            "Macro name \"%s\" is too long. Maximum length is %d\n",
-            name,
-            MAX_NAME_LEN - 1);
-
+        fprintf(stderr, "Macro name \"%s\" is too long. Maximum length is %d\n", name, MAX_NAME_LEN - 1);
         return;
     }
 
@@ -88,21 +82,15 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
     }
 
     curr_size = table->size;
-
-    new_rows = realloc(
-        table->prows,
-        (curr_size + 1) * sizeof(*new_rows));
-
+    new_rows = realloc(table->prows, (curr_size + 1) * sizeof(*new_rows));
     if (new_rows == NULL)
     {
         free_string(new_content);
-
         fprintf(stderr, "realloc failed in macro_table_add_row\n");
         exit(EXIT_FAILURE);
     }
 
     table->prows = new_rows;
-
     strcpy(table->prows[curr_size].name, name_copy);
     table->prows[curr_size].macro_content = new_content;
 
@@ -115,18 +103,14 @@ MacroRow *macro_table_get_last_row(MacroTable *table)
     {
         return NULL;
     }
-
     if (table->size == 0 || table->prows == NULL)
     {
         return NULL;
     }
-
     return &table->prows[table->size - 1];
 }
 
-int macro_table_find_row(
-    MacroTable *table,
-    MacroName name)
+int macro_table_find_row(MacroTable *table, MacroName name)
 {
     size_t i;
 
@@ -155,15 +139,12 @@ void macro_table_print_row(MacroRow *row)
         return;
     }
 
-    printf(
-        "(content length: %lu)\n\n",
-        (unsigned long)get_string_length(row->macro_content));
-
+    printf("(content length: %lu)\n\n", (unsigned long)get_string_length(row->macro_content));
     printf("mcro %s\n", row->name);
 
     if (row->macro_content == NULL)
     {
-        printf("macro content: NULL\n");
+        printf("macro content null\n");
         return;
     }
 
@@ -175,10 +156,7 @@ void macro_table_print_row(MacroRow *row)
     }
     printf("\nmcroend\n");
 
-    if (
-        content == NULL ||
-        get_string_length(row->macro_content) == 0 ||
-        content[get_string_length(row->macro_content) - 1] != '\n')
+    if (content == NULL || get_string_length(row->macro_content) == 0 || content[get_string_length(row->macro_content) - 1] != '\n')
     {
         printf("\n");
     }
@@ -223,9 +201,7 @@ void macro_table_free(MacroTable *table)
         {
             if (table->prows[i].macro_content != NULL)
             {
-                free_string(
-                    table->prows[i].macro_content);
-
+                free_string(table->prows[i].macro_content);
                 table->prows[i].macro_content = NULL;
             }
         }
@@ -241,9 +217,9 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
 {
     MacroName first_word;
     int word_read;
-
     first_word[0] = '\0';
     *macro_index = -1;
+
     /* todo: check this 20 */
     word_read = sscanf(line, " %20s", first_word);
 
@@ -284,7 +260,6 @@ int validate_macro_name(char *line, int line_number)
     MacroName macro_name;
     MacroName another_macro_name;
     int i;
-    
 
     char *bad_macro_name[] = {
         "add", "sub", "and", "or", "nor", "move", "mvhi", "mvlo", "addi", "subi", "andi", "ori", "nori",
@@ -334,9 +309,7 @@ int validate_macro_name(char *line, int line_number)
     {
         if (!isalnum(macro_name[i]) && macro_name[i] != '_')
         {
-            printf("Preprocessor error in line %d: "
-                   "invalid character in macro name \"%s\"\n",
-                   line_number, macro_name);
+            printf("preprocessor error in line %d -invalid character in macro name \"%s\"\n", line_number, macro_name);
             return 0;
         }
     }
@@ -383,7 +356,6 @@ int macro_process_file(char *file_name)
 
     am_name[name_len - 1] = 'm';
     am_fp = fopen(am_name, "w");
-
     if (am_fp == NULL)
     {
         printf("Preprocessor error: couldnt creating am file\n");
@@ -424,9 +396,8 @@ int macro_process_file(char *file_name)
                 {
                     printf("Preprccessor error: culdnt create macro\n");
                 }
-               
             }
-             break;
+            break;
         }
 
         case MACRO_END:
@@ -462,7 +433,6 @@ int macro_process_file(char *file_name)
     fclose(am_fp);
 
     free(am_name);
-
     macro_table_free(&macro_table);
     return 1;
 }
