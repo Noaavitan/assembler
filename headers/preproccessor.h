@@ -48,6 +48,7 @@ MacroTable macro_table_init();
 MacroRow *macro_table_get_last_row(MacroTable *table);
 int macro_table_find_row(MacroTable *table, MacroName name);
 void macro_table_free(MacroTable *table);
+char *validate_macro_name(char *line);
 
 void macro_table_print_row(MacroRow *row);
 void macro_table_print(MacroTable *table);

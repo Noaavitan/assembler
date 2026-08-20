@@ -1,4 +1,5 @@
 #include "preproccessor.h"
+#include "error_handle.h"
 /*todo: לוודא את הגודל תווית ואת הגודל שורה */
 /*todo: לאסוף את כל השגיאות ולהדפיס אותן בסוף*/
 
@@ -8,7 +9,6 @@ MacroTable macro_table_init(void)
 
     table.prows = NULL;
     table.size = 0;
-
     return table;
 }
 
@@ -255,7 +255,7 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
     return REGULAR_LINE;
 }
 
-int validate_macro_name(char *line, int line_number)
+char *validate_macro_name(char *line)
 {
     MacroName macro_name;
     MacroName another_macro_name;
@@ -273,16 +273,13 @@ int validate_macro_name(char *line, int line_number)
 
     if (word_macro_line == 0)
     {
-        printf("preprocessor error: in line %d: missing macro name\n", line_number);
-        return 0;
+        return ERR_MISSING_MACRO_NAME;
     }
 
     /*if the macro name have another word*/
-
     if (word_macro_line == 2)
     {
-        printf("Preprocessor error in line %d: more text after macro name\n", line_number);
-        return 0;
+        return ERR_MACRO_EXTRA_TEXT;
     }
 
     /*if the macro name is a unvalid word*/
@@ -292,8 +289,7 @@ int validate_macro_name(char *line, int line_number)
     {
         if (strcmp(macro_name, bad_macro_name[i]) == 0)
         {
-            printf("preprocessor error in line %d:\"%s\" is a saved word\n", line_number, macro_name);
-            return 0;
+            return ERR_MACRO_SAVED;
         }
     }
 
@@ -301,20 +297,18 @@ int validate_macro_name(char *line, int line_number)
 
     if (!isalpha(macro_name[0]))
     {
-        printf("Preprocessor error in line %d: macro name must start with a letter\n", line_number);
-        return 0;
+        return ERR_BAD_MACRO_NAME;
     }
 
     for (i = 1; macro_name[i] != '\0'; i++)
     {
         if (!isalnum(macro_name[i]) && macro_name[i] != '_')
         {
-            printf("preprocessor error in line %d -invalid character in macro name \"%s\"\n", line_number, macro_name);
-            return 0;
+            return ERR_BAD_MACRO_NAME;
         }
     }
 
-    return 1;
+    return NULL;
 }
 
 int macro_process_file(char *file_name)
@@ -324,6 +318,9 @@ int macro_process_file(char *file_name)
     char *am_name;
     size_t name_len;
     int line_number = 0;
+
+    ErrorTable errors = error_table_init();
+    char *error_message;
 
     MacroTable macro_table = macro_table_init();
     MacroRow *current_macro = NULL;
@@ -380,7 +377,14 @@ int macro_process_file(char *file_name)
             int word_read;
 
             /* validate macro name and handle errors */
-            if (validate_macro_name(line, line_number))
+            error_message = validate_macro_name(line);
+
+            if (error_message != NULL)
+            {
+                error_table_add(&errors, line_number, error_message);
+            }
+
+            else
             {
 
                 word_read = sscanf(line, " %*s %20s", macro_name);
@@ -394,7 +398,7 @@ int macro_process_file(char *file_name)
                 }
                 else
                 {
-                    printf("Preprccessor error: culdnt create macro\n");
+                    error_table_add(&errors, line_number, "Preprccessor error: culdnt create macro\n");
                 }
             }
             break;
@@ -434,5 +438,15 @@ int macro_process_file(char *file_name)
 
     free(am_name);
     macro_table_free(&macro_table);
+
+    if (errors.size > 0)
+    {
+        error_table_print(&errors);
+        error_table_free(&errors);
+
+        return 0;
+    }
+    error_table_free(&errors);
+
     return 1;
 }

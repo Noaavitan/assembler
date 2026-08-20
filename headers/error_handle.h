@@ -1,5 +1,32 @@
-#include <stdint.h>
+#ifndef ERROR_HANDLE_H
+#define ERROR_HANDLE_H
+
 #include "dynamic_string.h"
+
+#define ERR_MISSING_MACRO_NAME "The macro name is missing"
+#define ERR_MACRO_EXTRA_TEXT "There is extra text after macro name"
+#define ERR_MACRO_SAVED "The macro is save word"
+#define ERR_BAD_MACRO_NAME "The macro is unvalid"
+
+#define ERR_LONG_LINE "The line is too long"
+#define ERR_BAD_LABEL "The label is unvalid"
+#define ERR_LABEL_EXIST "This label is exist, you can config label once"
+#define ERR_SAVE_LABEL "This label is save word"
+
+
+
+#define ERR_COMMAND_UNKNOWN "This command is unknown "
+#define ERR_NOT_ENOUGH_OPEREND "There is not enough operands "
+#define ERR_TOO_MUCH_OPERANDS "There is too much operands"
+#define ERR_BAD_OPERAND "The operand is unvalid "
+#define ERR_BAD_REGISTER "This register is unvalid "
+#define ERR_BAD_NUMBER "This number is unvalid"
+#define ERR_IMMED_OUT_OF_RANGE "This immediate value is out of range"
+#define ERR_SYMBOL_MISSING "This symbol is missing"
+
+#define ERR_BAD_COMMA "This comma is unvalid"
+
+
 
 typedef struct
 {
@@ -17,3 +44,5 @@ ErrorTable error_table_init();
 int error_table_add(ErrorTable *error_table, int line_number, char *error_msg);
 void error_table_print(ErrorTable *error_table);
 void error_table_free(ErrorTable *error_table);
+
+#endif
