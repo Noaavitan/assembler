@@ -1,7 +1,6 @@
 #include "preproccessor.h"
 #include "error_handle.h"
 
-
 MacroTable macro_table_init(void)
 {
     MacroTable table;
@@ -64,15 +63,7 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
     }
 
     strcpy(name_copy, name);
-
-    if (macro_content == NULL)
-    {
-        new_content = string_init();
-    }
-    else
-    {
-        new_content = string_init_fron_char_arr(macro_content);
-    }
+    new_content = (macro_content == NULL) ? string_init() : string_init_fron_char_arr(macro_content);
 
     if (new_content == NULL)
     {

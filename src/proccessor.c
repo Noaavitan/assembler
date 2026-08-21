@@ -903,12 +903,7 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
             return ERR_BAD_NUMBER;
         }
 
-        start = 0;
-
-        if (string_char_at(operand, 0) == '-')
-        {
-            start = 1;
-        }
+        start = (string_char_at(operand, 0) == '-') ? 1 : 0;
 
         for (i = start; i < len; i++)
         {
@@ -1230,14 +1225,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         /*check line type*/
         /*check if command*/
 
-        if (label_status == NO_LABEL)
-        {
-            start_of_command_index = 0;
-        }
-        else
-        {
-            start_of_command_index = 1;
-        }
+        start_of_command_index = (label_status == NO_LABEL) ? 0 : 1;
         curr_word = splited_line[start_of_command_index];
         line_type = get_line_type((char *)curr_word->data);
 
@@ -1475,7 +1463,7 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
             }
             else
             {
-                printf("symbol not found in line %d\n", line_number);
+                error_table_add(&errors, line_number, "error symbol not found");
             }
         }
         /*
@@ -1501,20 +1489,28 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
                 symbol = symbol_table_find(symbol_table, operand->data);
                 if (symbol != NULL)
                 {
-                    cur_address = 100 + code_index * 4;
-                    distance = symbol->value - cur_address;
+                    if (symbol->attribute & EXTERN_ATTR)
+                    {
+                        error_table_add(&errors, line_number, "external label cannot be used in this command");
+                    }
+                    else
+                    {
+                        cur_address = 100 + code_index * 4;
+                        distance = symbol->value - cur_address;
 
-                    command = (uint32_t)program_data->codeSection.commands[code_index];
-                    command &= 0xFFFF0000u;
+                        command = (uint32_t)program_data->codeSection.commands[code_index];
+                        command &= 0xFFFF0000u;
 
-                    value_bits = (uint32_t)distance & 0xFFFFu;
-                    command |= value_bits;
+                        value_bits = (uint32_t)distance & 0xFFFFu;
+                        command |= value_bits;
 
-                    program_data->codeSection.commands[code_index] = (commandData)command;
+                        program_data->codeSection.commands[code_index] =
+                            (commandData)command;
+                    }
                 }
                 else
                 {
-                    printf("symbol not found in line %d\n", line_number);
+                    error_table_add(&errors, line_number, "symbol not found ");
                 }
             }
             code_index++;
@@ -1559,7 +1555,7 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
                     }
                     else
                     {
-                        printf("symbol not found in line %d\n", line_number);
+                        error_table_add(&errors, line_number, "symbol not found");
                     }
                 }
             }
@@ -1575,7 +1571,15 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
         /* free the memory for the line we cheched*/
         free_splitted_line(splited_line, split_count);
     }
-
     fclose(fp);
-    return 0;
+
+    if (errors.size > 0)
+    {
+        error_table_print(&errors);
+        error_table_free(&errors);
+        return 0;
+    }
+
+    error_table_free(&errors);
+    return 1;
 }
