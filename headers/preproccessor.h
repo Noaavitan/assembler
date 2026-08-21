@@ -9,8 +9,8 @@
 #include <ctype.h>
 #include "dynamic_string.h"
 
-#define MAX_LINE_LEN 81 /*TODO-page 32- 81?*/
-#define MAX_NAME_LEN 21 /* TODO: לבדוק מה המקסימום */
+#define MAX_LINE_LEN 82
+#define MAX_NAME_LEN 21
 typedef char MacroName[MAX_NAME_LEN];
 typedef struct
 {
@@ -39,20 +39,20 @@ typedef enum
     REGULAR_LINE
 } Line_type;
 
-/*macro row functions */
-void extend_row_content(MacroRow *row, char *line);
 
 /*table functions */
+MacroTable macro_table_init(void);
+void extend_row_content(MacroRow *row, char *line);
 void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content);
-MacroTable macro_table_init();
 MacroRow *macro_table_get_last_row(MacroTable *table);
 int macro_table_find_row(MacroTable *table, MacroName name);
-void macro_table_free(MacroTable *table);
-char *validate_macro_name(char *line);
-
 void macro_table_print_row(MacroRow *row);
 void macro_table_print(MacroTable *table);
+void macro_table_free(MacroTable *table);
 
+/*macro functions */
 Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
+char *validate_macro_name(char *line);
+char *validate_macro_end(char *line);
 int macro_process_file(char *file_name);
 #endif

@@ -257,8 +257,8 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
 
 char *validate_macro_name(char *line)
 {
-    MacroName macro_name;
-    MacroName another_macro_name;
+    char macro_name[25];
+    char more_word[2];
     int i;
 
     char *bad_macro_name[] = {
@@ -267,13 +267,18 @@ char *validate_macro_name(char *line)
         "db", "dh", "dw", "asciz", "entry", "extern",
         "mcro", "mcroend"};
 
-    int word_macro_line = sscanf(line, " %*s %20s %20s", macro_name, another_macro_name);
+    int word_macro_line = sscanf(line, " %*s %24s %1s", macro_name, more_word);
 
     /*if the macro dont have name */
 
-    if (word_macro_line == 0)
+    if (word_macro_line <= 0)
     {
         return ERR_MISSING_MACRO_NAME;
+    }
+
+    if (strlen(macro_name) >= MAX_NAME_LEN)
+    {
+        return ERR_LONG_MACRO;
     }
 
     /*if the macro name have another word*/
@@ -311,6 +316,22 @@ char *validate_macro_name(char *line)
     return NULL;
 }
 
+char *validate_macro_end(char *line)
+{
+
+    int word_read;
+    MacroName more_word;
+
+    word_read = sscanf(line, " %*s %1s", more_word);
+
+    if (word_read == 1)
+    {
+        return ERR__TEXT_AFTER_MACRO_END;
+    }
+
+    return NULL;
+}
+
 int macro_process_file(char *file_name)
 {
     FILE *as_fp;
@@ -325,7 +346,7 @@ int macro_process_file(char *file_name)
     MacroTable macro_table = macro_table_init();
     MacroRow *current_macro = NULL;
 
-    char line[MAX_LINE_LEN];
+    char line[100];
     Line_type line_type;
     int macro_index = -1;
 
@@ -362,10 +383,18 @@ int macro_process_file(char *file_name)
     }
 
     /*read every line in the file a handle the line by its type */
-    while (fgets(line, MAX_LINE_LEN, as_fp) != NULL)
+    while (fgets(line, sizeof(line), as_fp) != NULL)
     {
         /*todo: chaeck it returns the right line*/
         line_number++;
+
+        if (strlen(line) > MAX_LINE_LEN)
+        {
+            error_table_add(&errors, line_number, ERR_LONG_LINE);
+
+            continue;
+        }
+
         line_type = macro_check_line_type(line, current_macro, &macro_table, &macro_index);
 
         switch (line_type)
@@ -405,7 +434,16 @@ int macro_process_file(char *file_name)
         }
 
         case MACRO_END:
+
+            error_message = validate_macro_end(line);
+
+            if (error_message != NULL)
+            {
+                error_table_add(&errors, line_number, error_message);
+            }
+
             current_macro = NULL;
+
             break;
 
         case MACRO_BODY:
@@ -436,7 +474,6 @@ int macro_process_file(char *file_name)
     fclose(as_fp);
     fclose(am_fp);
 
-    free(am_name);
     macro_table_free(&macro_table);
 
     if (errors.size > 0)
@@ -444,9 +481,13 @@ int macro_process_file(char *file_name)
         error_table_print(&errors);
         error_table_free(&errors);
 
+        remove(am_name);
+        free(am_name);
         return 0;
     }
+
     error_table_free(&errors);
+    free(am_name);
 
     return 1;
 }

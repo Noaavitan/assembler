@@ -7,6 +7,8 @@
 #define ERR_MACRO_EXTRA_TEXT "There is extra text after macro name"
 #define ERR_MACRO_SAVED "The macro is save word"
 #define ERR_BAD_MACRO_NAME "The macro is unvalid"
+#define ERR__TEXT_AFTER_MACRO_END "There is extra text after mcroend"
+#define ERR_LONG_MACRO "The macro is too long"
 
 #define ERR_LONG_LINE "The line is too long"
 #define ERR_BAD_LABEL "The label is unvalid"
