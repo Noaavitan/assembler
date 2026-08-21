@@ -14,7 +14,9 @@
 #define ERR_BAD_LABEL "The label is unvalid"
 #define ERR_LABEL_EXIST "This label is exist, you can config label once"
 #define ERR_SAVE_LABEL "This label is save word"
-
+#define ERR_LONG_LABEL "The label is too long"
+#define ERR_LABEL_SAVED "The label is save word"
+#define ERR_BAD_STRING "The string is bad"
 
 
 #define ERR_COMMAND_UNKNOWN "This command is unknown "

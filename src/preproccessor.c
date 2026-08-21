@@ -1,7 +1,6 @@
 #include "preproccessor.h"
 #include "error_handle.h"
-/*todo: לוודא את הגודל תווית ואת הגודל שורה */
-/*todo: לאסוף את כל השגיאות ולהדפיס אותן בסוף*/
+
 
 MacroTable macro_table_init(void)
 {
@@ -255,7 +254,7 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
     return REGULAR_LINE;
 }
 
-char *validate_macro_name(char *line)
+char *chek_macro_name(char *line)
 {
     char macro_name[25];
     char more_word[2];
@@ -406,7 +405,7 @@ int macro_process_file(char *file_name)
             int word_read;
 
             /* validate macro name and handle errors */
-            error_message = validate_macro_name(line);
+            error_message = chek_macro_name(line);
 
             if (error_message != NULL)
             {

@@ -52,7 +52,7 @@ void macro_table_free(MacroTable *table);
 
 /*macro functions */
 Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
-char *validate_macro_name(char *line);
+char *chek_macro_name(char *line);
 char *validate_macro_end(char *line);
 int macro_process_file(char *file_name);
 #endif
