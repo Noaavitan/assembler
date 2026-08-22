@@ -23,9 +23,9 @@ ProgramData program_data_init()
 void print_prog_data(ProgramData *program_data)
 {
     commandData *ds_data = program_data->dataSection.commands;
-    size_t *ds_data_size = program_data->dataSection.size;
+    size_t ds_data_size = program_data->dataSection.size;
     commandData *cs_data = program_data->codeSection.commands;
-    size_t *cs_data_size = program_data->codeSection.size;
+    size_t cs_data_size = program_data->codeSection.size;
     printf("---------prog data----------\n");
     printf("data section:\n");
     printf(" -dc %d\n", program_data->dataSection.dc);
@@ -1094,25 +1094,25 @@ char *check_j_command(DynString **splited_line, int split_count, int command_ind
     return NULL;
 }
 
-char *check_data_directive(DynString **splited_line, int split_count, int command_indx_start)
+char *check_data_directive(DynString **splited_line, int split_count, int command_indx_start, LineType line_type)
 {
     int i;
     int j;
     int len;
     int start;
+    long num;
     DynString *operand;
 
-    /* must have at least one number */
     if (split_count - command_indx_start - 1 < 1)
     {
         return ERR_NOT_ENOUGH_OPEREND;
     }
 
-    /* check every value */
     for (i = command_indx_start + 1; i < split_count; i++)
     {
         operand = splited_line[i];
         len = (int)get_string_length(operand);
+
         start = (string_char_at(operand, 0) == '-' || string_char_at(operand, 0) == '+') ? 1 : 0;
 
         if (start == len)
@@ -1120,12 +1120,35 @@ char *check_data_directive(DynString **splited_line, int split_count, int comman
             return ERR_BAD_NUMBER;
         }
 
-        /* all remaining characters must be digits */
         for (j = start; j < len; j++)
         {
             if (!isdigit(string_char_at(operand, j)))
             {
                 return ERR_BAD_NUMBER;
+            }
+        }
+
+        num = strtol(operand->data, NULL, 10);
+
+        if (line_type == DB_DIRECTIVE)
+        {
+            if (num < -128 || num > 127)
+            {
+                return ERR_NUMBER_OUT_OF_RANGE;
+            }
+        }
+        else if (line_type == DH_DIRECTIVE)
+        {
+            if (num < -32768 || num > 32767)
+            {
+                return ERR_NUMBER_OUT_OF_RANGE;
+            }
+        }
+        else if (line_type == DW_DIRECTIVE)
+        {
+            if (num < -2147483648L || num > 2147483647L)
+            {
+                return ERR_NUMBER_OUT_OF_RANGE;
             }
         }
     }
@@ -1138,7 +1161,17 @@ char *check_entry_extern(DynString **splited_line, int split_count, int command_
     int i;
     int len;
     int operand_count;
+    int safe_count;
     DynString *operand;
+
+    char *bad_label_name[] = {
+        "add", "sub", "and", "or", "nor", "move", "mvhi", "mvlo",
+        "addi", "subi", "andi", "ori", "nori",
+        "bne", "beq", "blt", "bgt",
+        "lb", "sb", "lw", "sw", "lh", "sh",
+        "jmp", "la", "call", "hlt",
+        "db", "dh", "dw", "asciz", "entry", "extern",
+        "mcro", "mcroend"};
 
     operand_count = split_count - command_indx_start - 1;
 
@@ -1173,6 +1206,17 @@ char *check_entry_extern(DynString **splited_line, int split_count, int command_
         }
     }
 
+    /* check reserved words */
+    safe_count = sizeof(bad_label_name) / sizeof(bad_label_name[0]);
+
+    for (i = 0; i < safe_count; i++)
+    {
+        if (strcmp(operand->data, bad_label_name[i]) == 0)
+        {
+            return ERR_LABEL_SAVED;
+        }
+    }
+
     return NULL;
 }
 
@@ -1180,6 +1224,7 @@ char *check_asciz_directive(char *line)
 {
     char *start;
     char *end;
+    char *p;
 
     start = strstr(line, ".asciz");
 
@@ -1212,6 +1257,13 @@ char *check_asciz_directive(char *line)
         return ERR_BAD_STRING;
     }
 
+    for (p = start; p < end; p++)
+    {
+        if (!isprint((unsigned char)*p))
+        {
+            return ERR_BAD_STRING;
+        }
+    }
     end++;
 
     /* only spaces are allowed after the string */
@@ -1268,18 +1320,10 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         print_splitted_line(splited_line, line_number, split_count);
         /*first, check if label exists, and if so if its valid*/
         label_status = NO_LABEL;
-        curr_word = splited_line[start_of_command_index];
+        curr_word = splited_line[0];
+
         if (string_char_at(curr_word, -1) == ':')
         {
-            error_message = chek_label_name(curr_word, symbol_table);
-
-            if (error_message != NULL)
-            {
-                error_table_add(&errors, line_number, error_message);
-                free_splitted_line(splited_line, split_count);
-
-                continue;
-            }
             label_status = GOOD_LABEL;
         }
 
@@ -1303,8 +1347,16 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             free_splitted_line(splited_line, split_count);
             continue;
         }
-        if (label_status == GOOD_LABEL)
+        if (label_status == GOOD_LABEL && line_type != ENTRY_DIRECTIVE && line_type != EXTERN_DIRECTIVE)
         {
+            error_message = chek_label_name(splited_line[0],  symbol_table);
+
+            if (error_message != NULL)
+            {
+                error_table_add(&errors, line_number, error_message);
+                free_splitted_line(splited_line, split_count);
+                continue;
+            }
 
             if (line_type == DB_DIRECTIVE || line_type == DH_DIRECTIVE || line_type == DW_DIRECTIVE || line_type == ASCIZ_DIRECTIVE)
             {
@@ -1316,7 +1368,9 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
                 symbol_flag = CODE_ATTR;
                 symbol_value = program_data->codeSection.ic;
             }
+
             slice_string(splited_line[0], 0, -1);
+
             symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag);
         }
         if (line_type == R_COMMAND)
@@ -1402,7 +1456,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         }
         if (line_type == DB_DIRECTIVE || line_type == DH_DIRECTIVE || line_type == DW_DIRECTIVE)
         {
-            error_message = check_data_directive(splited_line, split_count, start_of_command_index);
+            error_message = check_data_directive(splited_line, split_count, start_of_command_index, line_type);
 
             if (error_message != NULL)
             {
@@ -1593,14 +1647,21 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
                         cur_address = 100 + code_index * 4;
                         distance = symbol->value - cur_address;
 
-                        command = (uint32_t)program_data->codeSection.commands[code_index];
-                        command &= 0xFFFF0000u;
+                        if (distance < -32768 || distance > 32767)
+                        {
+                            error_table_add(&errors, line_number, ERR_NUMBER_OUT_OF_RANGE);
+                        }
+                        else
+                        {
+                            command = (uint32_t)program_data->codeSection.commands[code_index];
+                            command &= 0xFFFF0000u;
 
-                        value_bits = (uint32_t)distance & 0xFFFFu;
-                        command |= value_bits;
+                            value_bits = (uint32_t)distance & 0xFFFFu;
+                            command |= value_bits;
 
-                        program_data->codeSection.commands[code_index] =
-                            (commandData)command;
+                            program_data->codeSection.commands[code_index] =
+                                (commandData)command;
+                        }
                     }
                 }
                 else
