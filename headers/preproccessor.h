@@ -9,7 +9,7 @@
 #include <ctype.h>
 #include "dynamic_string.h"
 
-#define MAX_LINE_LEN 82
+#define MAX_LINE_LEN 81
 #define MAX_NAME_LEN 21
 typedef char MacroName[MAX_NAME_LEN];
 typedef struct

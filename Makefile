@@ -4,7 +4,7 @@ CFLAGS = -Wall -ansi -pedantic -Iheaders
 BUILD_DIR = build
 TARGET = $(BUILD_DIR)/program
 
-SRC = main.c src/preproccessor.c src/proccessor.c src/dynamic_string.c src/error_handle.c
+SRC = main.c src/preproccessor.c src/proccessor.c src/dynamic_string.c src/error_handle.c src/check_inputs.c
 OBJ = $(SRC:%.c=$(BUILD_DIR)/%.o)
 
 $(TARGET): $(OBJ)

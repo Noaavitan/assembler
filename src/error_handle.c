@@ -30,7 +30,7 @@ int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
         return 0;
     }
 
-    if (!assign_string(error_message, err_message))
+    if (!set_string(error_message, err_message))
     {
         free_string(error_message);
         return 0;

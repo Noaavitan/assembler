@@ -210,16 +210,6 @@ int encode_data(DynString **splited_line, int curr_str_index, int split_count, D
 void print_splitted_line(DynString **splited_line, int line_number, int split_count);
 void free_splitted_line(DynString **splited_line, int split_count);
 
-/* input checking */
-char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *macro_table);
-char *check_register(DynString *operand);
-char *check_r_command(DynString **splited_line, int split_count, int command_indx_start);
-char *check_i_command(DynString **splited_line, int split_count, int command_indx_start);
-char *check_j_command(DynString **splited_line, int split_count, int command_indx_start);
-char *check_data_directive(DynString **splited_line, int split_count, int command_indx_start, LineType line_type);
-char *check_entry_extern(DynString **splited_line, int split_count, int command_indx_start);
-char *check_asciz_directive(char *line);
-
 /* assembler passes */
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data, MacroTable *macro_table);
 int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
