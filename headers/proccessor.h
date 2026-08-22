@@ -178,6 +178,7 @@ ProgramData program_data_init();
 void print_prog_data(ProgramData *program_data);
 void print_command_data(commandData *commands, size_t size);
 void program_data_free(ProgramData *program_data);
+int expand_asciz_strings(DynString ***strings, int *count, char *line);
 
 /* symbol table funcs */
 SymbolTable symbol_table_init();

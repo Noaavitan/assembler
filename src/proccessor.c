@@ -183,89 +183,137 @@ int empty_or_comment(char *line)
     return 0;
 }
 
-int expand_asciz_strings(DynString ***strings, int *count)
+int expand_asciz_strings(DynString ***strings, int *count, char *line)
 {
     DynString **splitted;
     DynString **new_array;
-    DynString *string_to_split;
     DynString *new_string;
-    int i, j;
-    int char_count;
-    int new_count;
-    size_t len;
 
-    if (strings == NULL || *strings == NULL || count == NULL)
+    char *asciz_position;
+    char *start_quote;
+    char *end_quote;
+
+    int i, j, k;
+    int old_count, char_count, new_count;
+
+    if (strings == NULL || *strings == NULL ||
+        count == NULL || line == NULL)
     {
         return 0;
     }
-    splitted = *strings;
 
-    /* find .asciz */
-    for (i = 0; i < *count; i++)
+    splitted = *strings;
+    old_count = *count;
+
+    /* find .asciz in the splitted line */
+    for (i = 0; i < old_count; i++)
     {
         if (!compare_to_char_arr(splitted[i], ".asciz"))
         {
             break;
         }
     }
-    if (i == *count)
+
+    /* this is not an asciz line */
+    if (i == old_count)
     {
         return 1;
     }
-    if (i + 1 != *count - 1)
+
+    /* find .asciz in the original line */
+    asciz_position = strstr(line, ".asciz");
+
+    if (asciz_position == NULL)
     {
-        return 0;
-    }
-    string_to_split = splitted[i + 1];
-    len = get_string_length(string_to_split);
-    if (len < 2 || string_char_at(string_to_split, 0) != '"' || string_char_at(string_to_split, -1) != '"')
-    {
-        return 0;
-    }
-    char_count = (int)len - 2;
-    new_count = *count - 1 + char_count;
-    /* empty string "" */
-    if (char_count == 0)
-    {
-        free_string(string_to_split);
-        *count = new_count;
-        new_array = realloc(splitted, new_count * sizeof(*splitted));
-        if (new_array != NULL)
-        {
-            *strings = new_array;
-        }
         return 1;
     }
-    /* resize array */
-    new_array = realloc(splitted, new_count * sizeof(*splitted));
+
+    /* find the opening quote */
+    start_quote = strchr(asciz_position, '"');
+
+    /*
+     * Do not report the source error here.
+     * check_asciz_directive will handle it later.
+     */
+    if (start_quote == NULL)
+    {
+        return 1;
+    }
+
+    /* find the closing quote */
+    end_quote = strchr(start_quote + 1, '"');
+
+    if (end_quote == NULL)
+    {
+        return 1;
+    }
+
+    /* number of characters inside the quotes */
+    char_count = (int)(end_quote - start_quote - 1);
+
+    /*
+     * Keep everything until .asciz,
+     * then add one DynString for every character.
+     */
+    new_count = i + 1 + char_count;
+
+    new_array = malloc(new_count * sizeof(*new_array));
 
     if (new_array == NULL)
     {
         return 0;
     }
 
-    splitted = new_array;
-    *strings = new_array;
+    /* keep label if it exists, and keep .asciz */
+    for (j = 0; j <= i; j++)
+    {
+        new_array[j] = splitted[j];
+    }
 
+    /* create one DynString for every character */
     for (j = 0; j < char_count; j++)
     {
         new_string = string_init();
 
         if (new_string == NULL)
         {
+            for (k = 0; k < j; k++)
+            {
+                free_string(new_array[i + 1 + k]);
+            }
+
+            free(new_array);
             return 0;
         }
 
-        if (!append_char_to_string(new_string, string_char_at(string_to_split, j + 1)))
+        if (!append_char_to_string(new_string, start_quote[j + 1]))
         {
             free_string(new_string);
+
+            for (k = 0; k < j; k++)
+            {
+                free_string(new_array[i + 1 + k]);
+            }
+
+            free(new_array);
             return 0;
         }
 
-        splitted[i + 1 + j] = new_string;
+        new_array[i + 1 + j] = new_string;
     }
 
-    free_string(string_to_split);
+    /*
+     * We no longer need the old parts that appeared
+     * after .asciz.
+     */
+    for (j = i + 1; j < old_count; j++)
+    {
+        free_string(splitted[j]);
+    }
+
+    free(splitted);
+
+    *strings = new_array;
     *count = new_count;
 
     return 1;
@@ -276,7 +324,7 @@ DynString **split_parse_line_by_non_empty(char *line, int *count)
     DynString *dyn_line = string_init_fron_char_arr(line);
     DynString **splitted = split_string(dyn_line, " \t,\n", count);
     free_string(dyn_line);
-    expand_asciz_strings(&splitted, count);
+    expand_asciz_strings(&splitted, count, line);
     return splitted;
 }
 
@@ -898,18 +946,21 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
         operand = splited_line[command_indx_start + 3];
         len = (int)get_string_length(operand);
 
-        if (len == 0)
+        if (len > MAX_SYMBOL_LEN)
         {
-            return ERR_BAD_NUMBER;
+            return ERR_LONG_LABEL;
         }
 
-        start = (string_char_at(operand, 0) == '-') ? 1 : 0;
-
-        for (i = start; i < len; i++)
+        if (!isalpha(string_char_at(operand, 0)))
         {
-            if (!isdigit(string_char_at(operand, i)))
+            return ERR_BAD_LABEL;
+        }
+
+        for (i = 1; i < len; i++)
+        {
+            if (!isalnum(string_char_at(operand, i)))
             {
-                return ERR_BAD_NUMBER;
+                return ERR_BAD_LABEL;
             }
         }
     }
@@ -928,19 +979,25 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
         /* second operand must be a number */
         operand = splited_line[command_indx_start + 2];
         len = (int)get_string_length(operand);
-
-        if (len == 0)
-        {
-            return ERR_BAD_NUMBER;
-        }
+        start = (string_char_at(operand, 0) == '-' || string_char_at(operand, 0) == '+') ? 1 : 0;
 
         if (start == len)
         {
             return ERR_BAD_NUMBER;
         }
-        if (!isalpha(string_char_at(operand, 0)))
+
+        for (i = start; i < len; i++)
         {
-            return ERR_BAD_LABEL;
+            if (!isdigit(string_char_at(operand, i)))
+            {
+                return ERR_BAD_NUMBER;
+            }
+        }
+        num = atoi(operand->data);
+
+        if (num < -32768 || num > 32767)
+        {
+            return ERR_NUMBER_OUT_OF_RANGE;
         }
 
         /* third operand must be register */
@@ -1056,7 +1113,12 @@ char *check_data_directive(DynString **splited_line, int split_count, int comman
     {
         operand = splited_line[i];
         len = (int)get_string_length(operand);
-        start = 0;
+        start = (string_char_at(operand, 0) == '-' || string_char_at(operand, 0) == '+') ? 1 : 0;
+
+        if (start == len)
+        {
+            return ERR_BAD_NUMBER;
+        }
 
         /* all remaining characters must be digits */
         for (j = start; j < len; j++)
@@ -1195,7 +1257,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
     while (fgets(line, MAX_LINE_LEN, fp) != NULL)
     {
-
         start_of_command_index = 0;
         line_number++;
 
@@ -1226,6 +1287,13 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         /*check if command*/
 
         start_of_command_index = (label_status == NO_LABEL) ? 0 : 1;
+        if (start_of_command_index >= split_count)
+        {
+            error_table_add(&errors, line_number, ERR_COMMAND_UNKNOWN);
+            free_splitted_line(splited_line, split_count);
+            continue;
+        }
+
         curr_word = splited_line[start_of_command_index];
         line_type = get_line_type((char *)curr_word->data);
 
@@ -1368,7 +1436,18 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         }
         if (line_type == EXTERN_DIRECTIVE)
         {
-            symbol_table_add_row(symbol_table, splited_line[start_of_command_index + 1]->data, 0, EXTERN_ATTR);
+            SymbolTableRow *existing_symbol;
+
+            existing_symbol = symbol_table_find(symbol_table, splited_line[start_of_command_index + 1]->data);
+
+            if (existing_symbol == NULL)
+            {
+                symbol_table_add_row(symbol_table, splited_line[start_of_command_index + 1]->data, 0, EXTERN_ATTR);
+            }
+            else if (!(existing_symbol->attribute & EXTERN_ATTR))
+            {
+                error_table_add(&errors, line_number, "this symbol already exist");
+            }
         }
         update_counter(program_data, line_type, split_count, start_of_command_index);
 
@@ -1449,6 +1528,14 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
         {
             start_of_command_index = 1;
         }
+        if (start_of_command_index >= split_count)
+        {
+            error_table_add(&errors, line_number, ERR_COMMAND_UNKNOWN);
+
+            free_splitted_line(splited_line, split_count);
+            continue;
+        }
+
         /* get the line type and handle each type */
         curr_word = splited_line[start_of_command_index];
         line_type = get_line_type(curr_word->data);
@@ -1459,7 +1546,15 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
 
             if (symbol != NULL)
             {
-                symbol->attribute |= ENTRY_ATTR;
+                /*check if the external symbol is also an entry*/
+                if (symbol->attribute & EXTERN_ATTR)
+                {
+                    error_table_add(&errors, line_number, "symbol cant be entry and extern");
+                }
+                else
+                {
+                    symbol->attribute |= ENTRY_ATTR;
+                }
             }
             else
             {

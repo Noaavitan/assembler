@@ -17,6 +17,7 @@
 #define ERR_LONG_LABEL "The label is too long"
 #define ERR_LABEL_SAVED "The label is save word"
 #define ERR_BAD_STRING "The string is bad"
+#define ERR_NUMBER_OUT_OF_RANGE "The number need to be 32 bits"
 
 
 #define ERR_COMMAND_UNKNOWN "This command is unknown "
