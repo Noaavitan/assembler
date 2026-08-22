@@ -322,7 +322,7 @@ char *validate_macro_end(char *line)
     return NULL;
 }
 
-int macro_process_file(char *file_name)
+int macro_process_file(char *file_name, MacroTable *macro_table)
 {
     FILE *as_fp;
     FILE *am_fp;
@@ -332,8 +332,6 @@ int macro_process_file(char *file_name)
 
     ErrorTable errors = error_table_init();
     char *error_message;
-
-    MacroTable macro_table = macro_table_init();
     MacroRow *current_macro = NULL;
 
     char line[100];
@@ -385,7 +383,7 @@ int macro_process_file(char *file_name)
             continue;
         }
 
-        line_type = macro_check_line_type(line, current_macro, &macro_table, &macro_index);
+        line_type = macro_check_line_type(line, current_macro, macro_table, &macro_index);
 
         switch (line_type)
         {
@@ -412,8 +410,8 @@ int macro_process_file(char *file_name)
 
                 if (word_read == 1)
                 {
-                    macro_table_add_row(&macro_table, macro_name, NULL);
-                    current_macro = macro_table_get_last_row(&macro_table);
+                    macro_table_add_row(macro_table, macro_name, NULL);
+                    current_macro = macro_table_get_last_row(macro_table);
                 }
                 else
                 {
@@ -444,7 +442,7 @@ int macro_process_file(char *file_name)
         {
             char *macro_content;
 
-            macro_content = get_string_as_char_arr(macro_table.prows[macro_index].macro_content);
+            macro_content = get_string_as_char_arr(macro_table->prows[macro_index].macro_content);
 
             if (macro_content != NULL)
             {
@@ -459,12 +457,10 @@ int macro_process_file(char *file_name)
             break;
         }
     }
-    macro_table_print(&macro_table);
+    macro_table_print(macro_table);
 
     fclose(as_fp);
     fclose(am_fp);
-
-    macro_table_free(&macro_table);
 
     if (errors.size > 0)
     {

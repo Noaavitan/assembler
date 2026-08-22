@@ -1,4 +1,5 @@
 #include "proccessor.h"
+#include "preproccessor.h"
 #include "error_handle.h"
 #include <ctype.h>
 
@@ -736,7 +737,7 @@ void free_splitted_line(DynString **splited_line, int split_count)
     free(splited_line);
 }
 
-char *chek_label_name(DynString *label, SymbolTable *symbol_table)
+char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *macro_table)
 {
     char label_name[MAX_SYMBOL_LEN + 1];
     char *bad_label_name[] = {
@@ -797,7 +798,10 @@ char *chek_label_name(DynString *label, SymbolTable *symbol_table)
         return ERR_LABEL_EXIST;
     }
 
-    /*todo: chack if its a macro name */
+    if (macro_table_find_row(macro_table, label_name) != -1)
+    {
+        return "the label is a macro name";
+    }
 
     return NULL;
 }
@@ -1280,7 +1284,7 @@ char *check_asciz_directive(char *line)
     return NULL;
 }
 
-int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data)
+int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data, MacroTable *macro_table)
 {
     FILE *fp;
     char line[MAX_LINE_LEN];
@@ -1349,7 +1353,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         }
         if (label_status == GOOD_LABEL && line_type != ENTRY_DIRECTIVE && line_type != EXTERN_DIRECTIVE)
         {
-            error_message = chek_label_name(splited_line[0],  symbol_table);
+            error_message = chek_label_name(splited_line[0], symbol_table, macro_table);
 
             if (error_message != NULL)
             {

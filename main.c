@@ -226,6 +226,7 @@ int main(int argc, char *argv[])
     int success = EXIT_SUCCESS;
     SymbolTable symbol_table;
     ProgramData pd = program_data_init();
+    MacroTable macro_table = macro_table_init();
 
     if (argc < 2)
     {
@@ -238,9 +239,10 @@ int main(int argc, char *argv[])
     {
         printf("processing file: %s\n", argv[i]);
 
-        if (macro_process_file(argv[i]) == 0)
+        if (macro_process_file(argv[i], &macro_table) == 0)
         {
             printf("preprocessor failed for file: %s\n", argv[i]);
+            macro_table_free(&macro_table);
             success = EXIT_FAILURE;
         }
     }
@@ -268,7 +270,7 @@ int main(int argc, char *argv[])
         }
 
         printf("Processing AM file: %s\n", am_filename);
-        if (first_pass(am_filename, &symbol_table, &pd) != 0)
+        if (first_pass(am_filename, &symbol_table, &pd ,&macro_table) != 0)
         {
             printf("Processing (first pass) failed for file: %s\n", am_filename);
             success = EXIT_FAILURE;
@@ -288,7 +290,7 @@ int main(int argc, char *argv[])
         symbol_table_print(&symbol_table);
         symbol_table_free(&symbol_table);
         program_data_free(&pd);
-
+        macro_table_free(&macro_table);
         free(am_filename);
         free(obj_filename);
         free(ext_filename);

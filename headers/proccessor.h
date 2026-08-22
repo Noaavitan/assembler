@@ -7,8 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "dynamic_string.h"
+#include "preproccessor.h"
 
-#define MAX_LINE_LEN 81
 #define MAX_SYMBOL_LEN 31
 
 #define CODE_ATTR 0x01
@@ -173,36 +173,54 @@ static const char *const j_commands[] = {
     HLT_COMMAND_NAME};
 static const int j_opcodes[] = {30, 31, 32, 63};
 
-/* program data funcs */
-ProgramData program_data_init();
+
+/* program data functions */
+ProgramData program_data_init(void);
 void print_prog_data(ProgramData *program_data);
 void print_command_data(commandData *commands, size_t size);
 void program_data_free(ProgramData *program_data);
-int expand_asciz_strings(DynString ***strings, int *count, char *line);
 
-/* symbol table funcs */
-SymbolTable symbol_table_init();
+/* symbol table */
+SymbolTable symbol_table_init(void);
+void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
 void symbol_table_print_row(SymbolTableRow *row);
 void symbol_table_print(SymbolTable *table);
-void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
-SymbolTableRow *symbol_table_find(SymbolTable *table, char *name);
 void symbol_table_free(SymbolTable *table);
+SymbolTableRow *symbol_table_find(SymbolTable *table, char *name);
 
-/* util funcs*/
-void print_command_binary(commandData command);
-void print_splitted_line(DynString **splited_line, int line_number, int split_count);
-void free_splitted_line(DynString **splited_line, int split_count);
-int is_a_command();
-int is_an_entry();
+/* line handle cases */
+int empty_or_comment(char *line);
+int expand_asciz_strings(DynString ***strings, int *count, char *line);
 DynString **split_parse_line_by_non_empty(char *line, int *count);
 LineType get_line_type(char *line);
+void update_counter(ProgramData *program_data, LineType line_type, int split_count, int start_of_command_index);
 
-/* logic */
-int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
+/* command encoding */
+commandData encode_r_command(DynString **splited_line, int start_of_command_index);
+commandData encode_i_command(DynString **splited_line, int start_of_command_index);
+commandData encode_j_command(DynString **splited_line, int start_of_command_index);
+int add_command_to_code_section(CodeSection *code_section, commandData command);
+void print_command_binary(commandData command);
+
+/* data encoding */
+int add_byte_to_data_section(DataSection *data_section, commandData value);
+int encode_data(DynString **splited_line, int curr_str_index, int split_count, DataSection *data_section, LineType line_type);
+
+/* split line */
+void print_splitted_line(DynString **splited_line, int line_number, int split_count);
+void free_splitted_line(DynString **splited_line, int split_count);
+
+/* input checking */
+char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *macro_table);
+char *check_register(DynString *operand);
+char *check_r_command(DynString **splited_line, int split_count, int command_indx_start);
+char *check_i_command(DynString **splited_line, int split_count, int command_indx_start);
+char *check_j_command(DynString **splited_line, int split_count, int command_indx_start);
+char *check_data_directive(DynString **splited_line, int split_count, int command_indx_start, LineType line_type);
+char *check_entry_extern(DynString **splited_line, int split_count, int command_indx_start);
+char *check_asciz_directive(char *line);
+
+/* assembler passes */
+int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data, MacroTable *macro_table);
 int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
-
-/*todo: check if line type works here and change the name in preproccessor*/
-/*Line_type macro_check_line_type();*/
-/*todo: maybe to check in the type if its a command and those functione will use command type and returnt the commend itself*/
-
 #endif

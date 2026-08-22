@@ -39,7 +39,6 @@ typedef enum
     REGULAR_LINE
 } Line_type;
 
-
 /*table functions */
 MacroTable macro_table_init(void);
 void extend_row_content(MacroRow *row, char *line);
@@ -54,5 +53,5 @@ void macro_table_free(MacroTable *table);
 Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
 char *chek_macro_name(char *line);
 char *validate_macro_end(char *line);
-int macro_process_file(char *file_name);
+int macro_process_file(char *file_name, MacroTable *macro_table);
 #endif
