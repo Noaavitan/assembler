@@ -2,6 +2,7 @@
 #include "error_handle.h"
 #include <ctype.h>
 
+/* creates empty macro table*/
 MacroTable macro_table_init(void)
 {
     MacroTable table;
@@ -11,33 +12,25 @@ MacroTable macro_table_init(void)
     return table;
 }
 
+/* add line to the content of a macro row*/
 void extend_row_content(MacroRow *row, char *line)
 {
-    if (row == NULL)
+    /* check if the pointers are valid */
+    if (row == NULL || row->macro_content == NULL || line == NULL)
     {
         fprintf(stderr, "extend_row_content: row is NULL\n");
         return;
     }
 
-    if (row->macro_content == NULL)
-    {
-        fprintf(stderr, "extend_row_content: macro content is NULL\n");
-        return;
-    }
-
-    if (line == NULL)
-    {
-        fprintf(stderr, "extend_row_content: line is NULL\n");
-        return;
-    }
-
+    /* add the line to the macro content */
     if (append_string(row->macro_content, line) == 0)
     {
         fprintf(stderr, "Failed to append line to macro content\n");
-        exit(EXIT_FAILURE);
+        return;
     }
 }
 
+/*add new macro to macro table*/
 void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
 {
     size_t curr_size;
@@ -45,49 +38,48 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
     DynString *new_content;
     MacroName name_copy;
 
-    if (table == NULL)
+    /* check if the pointers is valid */
+    if (table == NULL || name == NULL)
     {
-        fprintf(stderr, "macro_table_add_row: table is NULL\n");
-        return;
-    }
-
-    if (name == NULL)
-    {
-        fprintf(stderr, "macro_table_add_row: macro name is NULL\n");
         return;
     }
 
     if (strlen(name) >= MAX_NAME_LEN)
     {
-        fprintf(stderr, "Macro name \"%s\" is too long. Maximum length is %d\n", name, MAX_NAME_LEN - 1);
         return;
     }
 
     strcpy(name_copy, name);
+    /* create the macro content */
     new_content = (macro_content == NULL) ? string_init() : string_init_fron_char_arr(macro_content);
 
     if (new_content == NULL)
     {
-        fprintf(stderr, "Failed to create macro content\n");
-        exit(EXIT_FAILURE);
+        return;
     }
 
     curr_size = table->size;
+
+    /* make space for another macro */
     new_rows = realloc(table->prows, (curr_size + 1) * sizeof(*new_rows));
+
     if (new_rows == NULL)
     {
         free_string(new_content);
         fprintf(stderr, "realloc failed in macro_table_add_row\n");
-        exit(EXIT_FAILURE);
+        return;
     }
 
     table->prows = new_rows;
+
+    /* add new macro to table */
     strcpy(table->prows[curr_size].name, name_copy);
     table->prows[curr_size].macro_content = new_content;
 
     table->size = curr_size + 1;
 }
 
+/*get the last row of the macro table*/
 MacroRow *macro_table_get_last_row(MacroTable *table)
 {
     if (table == NULL)
@@ -101,6 +93,7 @@ MacroRow *macro_table_get_last_row(MacroTable *table)
     return &table->prows[table->size - 1];
 }
 
+/*find a row on the macro table*/
 int macro_table_find_row(MacroTable *table, MacroName name)
 {
     size_t i;
@@ -121,6 +114,7 @@ int macro_table_find_row(MacroTable *table, MacroName name)
     return -1;
 }
 
+/*print a row on the macro table*/
 void macro_table_print_row(MacroRow *row)
 {
     char *content;
@@ -153,6 +147,7 @@ void macro_table_print_row(MacroRow *row)
     }
 }
 
+/*print all the macro table*/
 void macro_table_print(MacroTable *table)
 {
     size_t i;
@@ -176,6 +171,7 @@ void macro_table_print(MacroTable *table)
     printf("-----------------------------------------\n");
 }
 
+/*free the memmory of the macro table*/
 void macro_table_free(MacroTable *table)
 {
     size_t i;
@@ -204,6 +200,7 @@ void macro_table_free(MacroTable *table)
     table->size = 0;
 }
 
+/* check and return the line type to handle each line of the as file*/
 Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index)
 {
     MacroName first_word;
@@ -246,6 +243,7 @@ Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable 
     return REGULAR_LINE;
 }
 
+/* validation for the macro name*/
 char *chek_macro_name(char *line)
 {
     char macro_name[25];
@@ -307,12 +305,14 @@ char *chek_macro_name(char *line)
     return NULL;
 }
 
+/* validation for the macroend */
 char *validate_macro_end(char *line)
 {
 
     int word_read;
     MacroName more_word;
 
+    /* check that after macroend dont have charecters*/
     word_read = sscanf(line, " %*s %1s", more_word);
 
     if (word_read == 1)
@@ -323,6 +323,8 @@ char *validate_macro_end(char *line)
     return NULL;
 }
 
+/*the main function for the preproccessor */
+/* processes the .as file and create the .am file after handling all the macros and adding them to macro table*/
 int macro_process_file(char *file_name, MacroTable *macro_table)
 {
     FILE *as_fp;
@@ -343,29 +345,31 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
     if (as_fp == NULL)
     {
-        printf("Preproccessor error: couldnt open as file\n");
+        fclose(as_fp);
         return 0;
     }
 
+    /* create the .am file and open it */
     name_len = strlen(file_name);
     am_name = malloc(name_len + 1);
 
     if (am_name == NULL)
     {
-        printf("Preprocessor error: malloc failed\n");
+
         fclose(as_fp);
+        free(am_name);
         return 0;
     }
 
     strcpy(am_name, file_name);
 
     /*macro_test.as becomes macro_test.am*/
-
     am_name[name_len - 1] = 'm';
     am_fp = fopen(am_name, "w");
+
     if (am_fp == NULL)
     {
-        printf("Preprocessor error: couldnt creating am file\n");
+
         fclose(as_fp);
         free(am_name);
         return 0;
@@ -374,9 +378,10 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
     /*read every line in the file a handle the line by its type */
     while (fgets(line, sizeof(line), as_fp) != NULL)
     {
-        /*todo: chaeck it returns the right line*/
+
         line_number++;
 
+        /* check if the line is too long */
         if (strlen(line) > MAX_LINE_LEN)
         {
             error_table_add(&errors, line_number, ERR_LONG_LINE);
@@ -384,8 +389,10 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
             continue;
         }
 
+        /* check the line type */
         line_type = macro_check_line_type(line, current_macro, macro_table, &macro_index);
 
+        /*based on the line type we handlr every line defrently*/
         switch (line_type)
         {
 
@@ -394,7 +401,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
             MacroName macro_name;
             int word_read;
 
-            /* validate macro name and handle errors */
+            /* check if the macro name is valid and handle it */
             error_message = chek_macro_name(line);
 
             if (error_message != NULL)
@@ -404,10 +411,8 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
             else
             {
-
+                /* read the macro name */
                 word_read = sscanf(line, " %*s %20s", macro_name);
-
-                /* validate macro name and handle errors */
 
                 if (word_read == 1)
                 {
@@ -424,6 +429,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
         case MACRO_END:
 
+            /* check if mcroend line is valid */
             error_message = validate_macro_end(line);
 
             if (error_message != NULL)
@@ -436,6 +442,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
             break;
 
         case MACRO_BODY:
+            /* add  line to the current macro */
             extend_row_content(current_macro, line);
             break;
 
@@ -443,8 +450,10 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
         {
             char *macro_content;
 
+            /* get macro content */
             macro_content = get_string_as_char_arr(macro_table->prows[macro_index].macro_content);
 
+            /* write macro content to .am file */
             if (macro_content != NULL)
             {
                 fputs(macro_content, am_fp);
@@ -454,15 +463,18 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
         }
 
         case REGULAR_LINE:
+            /* write regular line to the .am file as is  */
             fputs(line, am_fp);
             break;
         }
     }
+    /*todo: check if i need to print it*/
     macro_table_print(macro_table);
 
     fclose(as_fp);
     fclose(am_fp);
 
+    /* if found errors, print them and delete the .am file */
     if (errors.size > 0)
     {
         error_table_print(&errors);
@@ -473,6 +485,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
         return 0;
     }
 
+    /* free memory */
     error_table_free(&errors);
     free(am_name);
 
