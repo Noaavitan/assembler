@@ -1,22 +1,23 @@
-#include "error_handle.h" 
+#include "error_handle.h"
 #include "preproccessor.h"
 #include "proccessor.h"
 #include "check_inputs.h"
 
-
+/*check if label name is valid*/
 char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *macro_table)
 {
     char label_name[MAX_SYMBOL_LEN + 1];
+    /*save words*/
     char *bad_label_name[] = {
         "add", "sub", "and", "or", "nor", "move", "mvhi", "mvlo", "addi", "subi", "andi", "ori", "nori",
         "bne", "beq", "blt", "bgt", "lb", "sb", "lw", "sw", "lh", "sh", "jmp", "la", "call", "hlt",
         "db", "dh", "dw", "asciz", "entry", "extern",
         "mcro", "mcroend"};
 
-    int i;
+    int i, label_len;
     int safe_count;
-    int label_len;
 
+    /*the label name len not include ':' */
     label_len = (int)get_string_length(label) - 1;
 
     /*check if the label is too long */
@@ -25,13 +26,13 @@ char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *m
         return ERR_LONG_LABEL;
     }
 
-    /* check if the label start with a letter */
+    /* check if label start with a letter */
     if (!isalpha(string_char_at(label, 0)))
     {
         return ERR_BAD_LABEL;
     }
 
-    /* check if the label rest is only letters or digits */
+    /* make sure rest of the label is only leters or digits */
     for (i = 1; i < label_len; i++)
     {
         if (!isalnum(string_char_at(label, i)))
@@ -48,7 +49,7 @@ char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *m
 
     label_name[label_len] = '\0';
 
-    /* check reserved words */
+    /* check save words */
     safe_count = sizeof(bad_label_name) / sizeof(bad_label_name[0]);
 
     for (i = 0; i < safe_count; i++)
@@ -65,6 +66,7 @@ char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *m
         return ERR_LABEL_EXIST;
     }
 
+    /* check if label is macro name */
     if (macro_table_find_row(macro_table, label_name) != -1)
     {
         return "the label is a macro name";
@@ -73,13 +75,14 @@ char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *m
     return NULL;
 }
 
-
+/*check if operand is valid register*/
 char *check_register(DynString *operand)
 {
     int i;
     int reg_num;
     int operand_length;
 
+    /* check if the pointer is valid */
     if (operand == NULL)
     {
         return ERR_BAD_REGISTER;
@@ -87,13 +90,13 @@ char *check_register(DynString *operand)
 
     operand_length = (int)get_string_length(operand);
 
-    /* must contain '$' and at least one digit */
+    /* must have '$' and at least one digit */
     if (operand_length < 2)
     {
         return ERR_BAD_REGISTER;
     }
 
-    /* register must start with '$' */
+    /* register start with '$' */
     if (string_char_at(operand, 0) != '$')
     {
         return ERR_BAD_REGISTER;
@@ -117,16 +120,15 @@ char *check_register(DynString *operand)
     return NULL;
 }
 
+/*make sure R command have the correct operands number and they are valid registers*/
 char *check_r_command(DynString **splited_line, int split_count, int command_indx_start)
 {
-    int cmd_index;
-    int operand_count;
-    int expected_operands;
+    int cmd_index = -1;
+    int operand_count, expected_operands;
     int i;
     char *error_message;
 
-    cmd_index = -1;
-
+    /* find the right command in r commands array */
     for (i = 0; i < R_COMMANDS_SIZE; i++)
     {
         if (!compare_to_char_arr(splited_line[command_indx_start], r_commands[i]))
@@ -136,8 +138,17 @@ char *check_r_command(DynString **splited_line, int split_count, int command_ind
         }
     }
 
+    /* check if found command  */
+
+    if (cmd_index == -1)
+    {
+        return "this commend is undifind";
+    }
+
+    /* first 5 commands need 3 operands and the rest need 2 */
     expected_operands = (cmd_index < 5) ? 3 : 2;
 
+    /* calculate how many operands was given */
     operand_count = split_count - command_indx_start - 1;
 
     if (operand_count < expected_operands)
@@ -150,6 +161,7 @@ char *check_r_command(DynString **splited_line, int split_count, int command_ind
         return ERR_TOO_MUCH_OPERANDS;
     }
 
+    /* check if operands is a valid register */
     for (i = 1; i <= expected_operands; i++)
     {
         error_message = check_register(splited_line[command_indx_start + i]);
@@ -163,6 +175,7 @@ char *check_r_command(DynString **splited_line, int split_count, int command_ind
     return NULL;
 }
 
+/*make sure I command have the correct operands*/
 char *check_i_command(DynString **splited_line, int split_count, int command_indx_start)
 {
     int i;
@@ -174,7 +187,7 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
     int start = 0;
     char *error_message;
 
-    /* find the command index */
+    /* find the right command in i commands array */
     for (i = 0; i < I_COMMANDS_SIZE; i++)
     {
         if (!compare_to_char_arr(splited_line[command_indx_start], i_commands[i]))
@@ -184,7 +197,14 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
         }
     }
 
-    /* all I commands have 3 operands */
+    /* check if found command  */
+
+    if (cmd_index == -1)
+    {
+        return "this commend is undifind";
+    }
+
+    /* all i commands have 3 operand */
     operand_count = split_count - command_indx_start - 1;
 
     if (operand_count < 3)
@@ -237,10 +257,10 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
         }
     }
 
-    /* all other I commands */
+    /* all other i commands */
     else
     {
-        /* first operand must be register */
+        /* first operand need to be register */
         error_message = check_register(splited_line[command_indx_start + 1]);
 
         if (error_message != NULL)
@@ -248,9 +268,11 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
             return error_message;
         }
 
-        /* second operand must be a number */
+        /* second operand need to be a number */
         operand = splited_line[command_indx_start + 2];
         len = (int)get_string_length(operand);
+
+        /* skip + - signs */
         start = (string_char_at(operand, 0) == '-' || string_char_at(operand, 0) == '+') ? 1 : 0;
 
         if (start == len)
@@ -267,6 +289,7 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
         }
         num = atoi(operand->data);
 
+        /* immed must fit in 16 bits */
         if (num < -32768 || num > 32767)
         {
             return ERR_NUMBER_OUT_OF_RANGE;
@@ -284,6 +307,7 @@ char *check_i_command(DynString **splited_line, int split_count, int command_ind
     return NULL;
 }
 
+/*make sure J command have the correct operands*/
 char *check_j_command(DynString **splited_line, int split_count, int command_indx_start)
 {
     int i;
@@ -303,9 +327,16 @@ char *check_j_command(DynString **splited_line, int split_count, int command_ind
         }
     }
 
+    /* check if found command  */
+    if (cmd_index == -1)
+    {
+        return "this commend is undifind";
+    }
+
+    /*calculate the number of operend*/
     operand_count = split_count - command_indx_start - 1;
 
-    /* hlt has no operands */
+    /* hlt dont have operands */
     if (cmd_index == 3)
     {
         if (operand_count > 0)
@@ -316,7 +347,7 @@ char *check_j_command(DynString **splited_line, int split_count, int command_ind
         return NULL;
     }
 
-    /* jmp, la, call must have one operand */
+    /* jmp, la, call have one operand */
     if (operand_count < 1)
     {
         return ERR_NOT_ENOUGH_OPEREND;
@@ -329,7 +360,7 @@ char *check_j_command(DynString **splited_line, int split_count, int command_ind
 
     operand = splited_line[command_indx_start + 1];
 
-    /* jmp can receive a register */
+    /* jmp can have a register */
     if (cmd_index == 0 && string_char_at(operand, 0) == '$')
     {
         error_message = check_register(operand);
@@ -342,7 +373,7 @@ char *check_j_command(DynString **splited_line, int split_count, int command_ind
         return NULL;
     }
 
-    /* otherwise operand must be a label */
+    /* otherwise operand nedds to be a  label -so it do the label check */
     len = (int)get_string_length(operand);
 
     if (len > MAX_SYMBOL_LEN)
@@ -366,32 +397,37 @@ char *check_j_command(DynString **splited_line, int split_count, int command_ind
     return NULL;
 }
 
+/*make sure data directive got valid numbers */
 char *check_data_directive(DynString **splited_line, int split_count, int command_indx_start, LineType line_type)
 {
-    int i;
-    int j;
+    int i, j;
     int len;
     int start;
     long num;
     DynString *operand;
 
+    /* check if there are at least one operand */
     if (split_count - command_indx_start - 1 < 1)
     {
         return ERR_NOT_ENOUGH_OPEREND;
     }
 
+    /* check every operand */
     for (i = command_indx_start + 1; i < split_count; i++)
     {
         operand = splited_line[i];
         len = (int)get_string_length(operand);
 
+        /* check if need to skip + - sign */
         start = (string_char_at(operand, 0) == '-' || string_char_at(operand, 0) == '+') ? 1 : 0;
 
+        /* make sure there is at least one digit */
         if (start == len)
         {
             return ERR_BAD_NUMBER;
         }
 
+        /* check that the operand contains only digits */
         for (j = start; j < len; j++)
         {
             if (!isdigit(string_char_at(operand, j)))
@@ -400,8 +436,10 @@ char *check_data_directive(DynString **splited_line, int split_count, int comman
             }
         }
 
+        /* change the operand to a number */
         num = strtol(operand->data, NULL, 10);
 
+        /* check the number according to directive type */
         if (line_type == DB_DIRECTIVE)
         {
             if (num < -128 || num > 127)
@@ -428,25 +466,23 @@ char *check_data_directive(DynString **splited_line, int split_count, int comman
     return NULL;
 }
 
+/*checks if entry or extern has one valid label*/
 char *check_entry_extern(DynString **splited_line, int split_count, int command_indx_start)
 {
-    int i;
-    int len;
+    int i, len;
     int operand_count;
     int safe_count;
     DynString *operand;
 
     char *bad_label_name[] = {
-        "add", "sub", "and", "or", "nor", "move", "mvhi", "mvlo",
-        "addi", "subi", "andi", "ori", "nori",
-        "bne", "beq", "blt", "bgt",
-        "lb", "sb", "lw", "sw", "lh", "sh",
-        "jmp", "la", "call", "hlt",
-        "db", "dh", "dw", "asciz", "entry", "extern",
+        "add", "sub", "and", "or", "nor", "move", "mvhi", "mvlo", "addi", "subi", "andi", "ori", "nori",
+        "bne", "beq", "blt", "bgt", "lb", "sb", "lw", "sw", "lh", "sh", "jmp", "la", "call", "hlt", "db", "dh", "dw", "asciz", "entry", "extern",
         "mcro", "mcroend"};
 
+    /*calculate the number of operend*/
     operand_count = split_count - command_indx_start - 1;
 
+    /* entry and extern have one operand */
     if (operand_count < 1)
     {
         return ERR_NOT_ENOUGH_OPEREND;
@@ -460,6 +496,7 @@ char *check_entry_extern(DynString **splited_line, int split_count, int command_
     operand = splited_line[command_indx_start + 1];
     len = (int)get_string_length(operand);
 
+    /*label check   */
     if (len > MAX_SYMBOL_LEN)
     {
         return ERR_LONG_LABEL;
@@ -478,7 +515,7 @@ char *check_entry_extern(DynString **splited_line, int split_count, int command_
         }
     }
 
-    /* check reserved words */
+    /* check save words */
     safe_count = sizeof(bad_label_name) / sizeof(bad_label_name[0]);
 
     for (i = 0; i < safe_count; i++)
@@ -492,12 +529,20 @@ char *check_entry_extern(DynString **splited_line, int split_count, int command_
     return NULL;
 }
 
+/* checks if an .asciz  have valid string*/
 char *check_asciz_directive(char *line)
 {
     char *start;
     char *end;
     char *p;
 
+    /* check if the pointer is valid */
+    if (line == NULL)
+    {
+        return ERR_BAD_STRING;
+    }
+
+    /* find .asciz in line */
     start = strstr(line, ".asciz");
 
     if (start == NULL)
@@ -505,9 +550,9 @@ char *check_asciz_directive(char *line)
         return ERR_BAD_STRING;
     }
 
+    /* move to after .asciz word and skip spaces */
     start += strlen(".asciz");
 
-    /* skip spaces */
     while (*start == ' ' || *start == '\t')
     {
         start++;
@@ -538,7 +583,7 @@ char *check_asciz_directive(char *line)
     }
     end++;
 
-    /* only spaces are allowed after the string */
+    /* check if there are only spaces  after the string */
     while (*end == ' ' || *end == '\t')
     {
         end++;

@@ -1,5 +1,6 @@
 #include "preproccessor.h"
 #include "error_handle.h"
+#include <ctype.h>
 
 MacroTable macro_table_init(void)
 {
