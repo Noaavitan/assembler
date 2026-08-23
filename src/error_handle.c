@@ -1,15 +1,17 @@
 #include "error_handle.h"
 
-
+/*create empty error table*/
 ErrorTable error_table_init()
 {
     ErrorTable error_table;
 
     error_table.prows = NULL;
     error_table.size = 0;
+
     return error_table;
 }
 
+/*add new error to error table*/
 int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
 {
     DynString *error_message;
@@ -17,26 +19,32 @@ int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
     ErrorRow *old_rows;
     size_t i;
 
+     /* check if the pointers are valid */
     if (error_table == NULL || err_message == NULL)
     {
         return 0;
     }
 
-    /* create error message */
+    /* create error message with dynstring*/
     error_message = string_init();
+
 
     if (error_message == NULL)
     {
         return 0;
     }
 
+      /* save the error message */
     if (!set_string(error_message, err_message))
     {
         free_string(error_message);
         return 0;
     }
 
+
     old_rows = error_table->prows;
+
+    /* allocate a new array with the space for error */
     new_rows =malloc((error_table->size + 1) * sizeof(ErrorRow));
 
     if (new_rows == NULL)
@@ -45,7 +53,7 @@ int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
         return 0;
     }
 
-    /* entering the old errors */
+     /* copy the old errors for the new array */
     for (i = 0; i < error_table->size; i++)
     {
         new_rows[i] = old_rows[i];
@@ -61,6 +69,7 @@ int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
     return 1;
 }
 
+/*print all of the errors in the error table*/
 void error_table_print(ErrorTable *error_table)
 {
     size_t i;
@@ -79,6 +88,7 @@ void error_table_print(ErrorTable *error_table)
 }
 
 
+/* free the error table memory*/
 void error_table_free(ErrorTable *error_table)
 {
     size_t i;

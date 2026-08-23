@@ -232,10 +232,6 @@ int expand_asciz_strings(DynString ***strings, int *count, char *line)
     /* find the opening quote */
     start_quote = strchr(asciz_position, '"');
 
-    /*
-     * Do not report the source error here.
-     * check_asciz_directive will handle it later.
-     */
     if (start_quote == NULL)
     {
         return 1;
@@ -251,11 +247,6 @@ int expand_asciz_strings(DynString ***strings, int *count, char *line)
 
     /* number of characters inside the quotes */
     char_count = (int)(end_quote - start_quote - 1);
-
-    /*
-     * Keep everything until .asciz,
-     * then add one DynString for every character.
-     */
     new_count = i + 1 + char_count;
 
     new_array = malloc(new_count * sizeof(*new_array));

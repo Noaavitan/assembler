@@ -45,9 +45,16 @@ typedef struct
     size_t size;
 } ErrorTable;
 
+/*create empty error table*/
 ErrorTable error_table_init();
+
+/*add new error to error table*/
 int error_table_add(ErrorTable *error_table, int line_number, char *error_msg);
+
+/*print all of the errors in the error table*/
 void error_table_print(ErrorTable *error_table);
+
+/* free the error table memory*/
 void error_table_free(ErrorTable *error_table);
 
 #endif
