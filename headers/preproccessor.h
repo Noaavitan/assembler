@@ -15,7 +15,7 @@ typedef char MacroName[MAX_NAME_LEN];
 typedef struct
 {
     MacroName name;
-    DynString *macro_content; /* TODO: לבדוק מה מספר השורות שאפשר ומה אורך שורה מקסימלי */
+    DynString *macro_content; 
 } MacroRow;
 
 typedef struct
@@ -24,7 +24,7 @@ typedef struct
     size_t size;
 } MacroTable;
 
-/*מה זה לבדוק */
+
 typedef struct
 {
     MacroTable *macro_table;
@@ -40,18 +40,41 @@ typedef enum
 } Line_type;
 
 /*table functions */
+/* creates empty macro table*/
 MacroTable macro_table_init(void);
+
+/* add line to the content of a macro row*/
 void extend_row_content(MacroRow *row, char *line);
+
+/*add new macro to macro table*/
 void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content);
+
+/*get the last row of the macro table*/
 MacroRow *macro_table_get_last_row(MacroTable *table);
+
+/*find a row on the macro table*/
 int macro_table_find_row(MacroTable *table, MacroName name);
+
+/*print a row on the macro table*/
 void macro_table_print_row(MacroRow *row);
+
+/*print all the macro table*/
 void macro_table_print(MacroTable *table);
+
+/*free the memmory of the macro table*/
 void macro_table_free(MacroTable *table);
 
-/*macro functions */
+/*macro handling functions*/
+/* check and return the line type to handle each line of the as file*/
 Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
+
+/* validation for the macro name*/
 char *chek_macro_name(char *line);
+
+/* validation for the macroend */
 char *validate_macro_end(char *line);
+
+/*the main function for the preproccessor */
+/* processes the .as file and create the .am file after handling all the macros and adding them to macro table*/
 int macro_process_file(char *file_name, MacroTable *macro_table);
 #endif

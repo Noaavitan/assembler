@@ -2,6 +2,7 @@
 #include "error_handle.h"
 #include <ctype.h>
 
+
 /* creates empty macro table*/
 MacroTable macro_table_init(void)
 {

@@ -52,6 +52,6 @@ void free_string(DynString *str);
 /* keeps only part of the dynstring from start to end index , if the end is negative it count from the end of the string */
 void slice_string(DynString *str, int start, int end);
 
-/*split the dynstring into separate strings according to delimiters*/
-DynString **split_string(DynString *str, char *delimiters, int *count);
+/*split the dynstring into separate strings according to chars_to_split*/
+DynString **split_string(DynString *str, char *chars_to_split, int *count);
 #endif

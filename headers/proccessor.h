@@ -190,7 +190,7 @@ SymbolTableRow *symbol_table_find(SymbolTable *table, char *name);
 
 /* line handle cases */
 int empty_or_comment(char *line);
-int expand_asciz_strings(DynString ***strings, int *count, char *line);
+int split_asciz_string(DynString ***strings, int *count, char *line);
 DynString **split_parse_line_by_non_empty(char *line, int *count);
 LineType get_line_type(char *line);
 void update_counter(ProgramData *program_data, LineType line_type, int split_count, int start_of_command_index);
@@ -213,4 +213,5 @@ void free_splitted_line(DynString **splited_line, int split_count);
 /* assembler passes */
 int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data, MacroTable *macro_table);
 int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_data);
+
 #endif

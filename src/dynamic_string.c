@@ -17,8 +17,6 @@ DynString *string_init()
     {
         return NULL;
     }
-
-    /* allocate memory to the string data */
     str->data = malloc(INITIAL_STRING_SIZE);
     if (str->data == NULL)
     {
@@ -40,7 +38,6 @@ int reserve_string(DynString *str, size_t min_capacity)
     size_t new_capacity;
     char *new_str_data;
 
-    /*check if the pointer is valid   */
     if (str == NULL)
     {
         return 0;
@@ -73,14 +70,12 @@ int reserve_string(DynString *str, size_t min_capacity)
 int set_string(DynString *str, char *text)
 {
     size_t text_len;
-
-    /*check if the pointer is valid   */
+    
     if (str == NULL || text == NULL)
     {
         return 0;
     }
 
-    /* calculate the length of the new text */
     text_len = strlen(text);
 
     /* check if there is enough memory */
@@ -101,15 +96,12 @@ DynString *string_init_fron_char_arr(char *c)
 {
     DynString *str;
 
-    /*check if the pointer is valid   */
     if (c == NULL)
     {
         return NULL;
     }
 
-    /* creates a empty new dyntring  and validate it*/
     str = string_init();
-
     if (str == NULL)
     {
         return NULL;
@@ -131,13 +123,12 @@ int append_string(DynString *str, char *text)
     size_t text_len;
     size_t new_text_len;
 
-    /*check if the pointer is valid   */
+    
     if (str == NULL || text == NULL)
     {
         return 0;
     }
 
-    /*claculate and the len  */
     text_len = strlen(text);
     new_text_len = str->length + text_len;
 
@@ -158,7 +149,6 @@ int append_char_to_string(DynString *str, char character)
 {
     size_t new_size;
 
-    /*check if the pointer is valid   */
     if (str == NULL)
     {
         return 0;
@@ -187,7 +177,7 @@ char string_char_at(DynString *str, int i)
 {
     int index;
 
-    /*check if the pointer is valid   */
+    
     if (str == NULL || str->data == NULL)
     {
         return '\0';
@@ -239,7 +229,7 @@ void print_string(DynString *str)
     printf("%s", str->data);
 }
 
-/*compares a dynstring with a regular char array*/
+/*compares a dynstring with a regular char arr*/
 int compare_to_char_arr(DynString *str, const char *c)
 {
     if (str == NULL || str->data == NULL)
@@ -269,7 +259,7 @@ void free_string(DynString *str)
     free(str);
 }
 
-/* keeps only part of the dynstring from start  to end index , if the end is negative it count from the end of the string */
+/* keeps only part of the dynstring from start  to end index, if the end is negative it count from the end of the string */
 void slice_string(DynString *str, int start, int end)
 {
     int length;
@@ -277,7 +267,6 @@ void slice_string(DynString *str, int start, int end)
     int i;
     length = get_string_length(str);
 
-    /* check if the pointer is valid  */
     if (str == NULL || str->data == NULL)
     {
         return;
@@ -307,28 +296,28 @@ void slice_string(DynString *str, int start, int end)
     str->length = new_size;
 }
 
-/*split  the dynstring into separate strings according to delimiters*/
-DynString **split_string(DynString *str, char *delimiters, int *count)
+/*split  the dynstring into separate strings according to chars_to_split*/
+DynString **split_string(DynString *str, char *chars_to_split, int *count)
 {
     DynString **result;
     DynString *curr_str;
     int word_count, word_index, in_word, i, j;
 
-     /* check if the pointers are valid */
-    if (str->data == NULL || delimiters == NULL || count == NULL)
+    if (str->data == NULL || chars_to_split == NULL || count == NULL)
     {
         return NULL;
     }
 
     *count = 0;
 
-    /* First pass: count elements */
+    /* count words between chars_to_split */
+    
     word_count = 0;
     in_word = 0;
 
     for (i = 0; str->data[i] != '\0'; i++)
     {
-        if (strchr(delimiters, str->data[i]) == NULL)
+        if (strchr(chars_to_split, str->data[i]) == NULL)
         {
             if (!in_word)
             {
@@ -355,13 +344,13 @@ DynString **split_string(DynString *str, char *delimiters, int *count)
         return NULL;
     }
 
-    /* Second pass: build elements */
+    /* build elements */
     word_index = 0;
     curr_str = NULL;
 
     for (i = 0; str->data[i] != '\0'; i++)
     {
-        if (strchr(delimiters, str->data[i]) == NULL)
+        if (strchr(chars_to_split, str->data[i]) == NULL)
         {
             if (curr_str == NULL)
             {
@@ -379,7 +368,7 @@ DynString **split_string(DynString *str, char *delimiters, int *count)
                 }
             }
 
-              /* add the curent character to the word */
+            /* add the curent character to the word */
             if (!append_char_to_string(curr_str, str->data[i]))
             {
                 free_string(curr_str);
