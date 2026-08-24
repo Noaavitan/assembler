@@ -87,7 +87,6 @@ void error_table_print(ErrorTable *error_table)
     }
 }
 
-
 /* free the error table memory*/
 void error_table_free(ErrorTable *error_table)
 {

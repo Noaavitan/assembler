@@ -1,5 +1,6 @@
 #include "file_handeling.h"
 
+/* creates a new file name with the given extension */
 char *create_file_extension(const char *file_name, const char *ext)
 {
     int i;
@@ -52,6 +53,7 @@ char *create_file_extension(const char *file_name, const char *ext)
     return new_file_name;
 }
 
+/* creates the object file */
 int create_object_file(char *file_name, ProgramData *program_data)
 {
     FILE *fp;
@@ -123,6 +125,7 @@ int create_object_file(char *file_name, ProgramData *program_data)
     return 1;
 }
 
+/* creates the extern file if external symbols were used */
 int create_extern_file(char *file_name, SymbolTable *symbol_table)
 {
     FILE *fp;
@@ -172,6 +175,7 @@ int create_extern_file(char *file_name, SymbolTable *symbol_table)
     return 1;
 }
 
+/* creates the entry file if entry symbols exist */
 int create_entry_file(char *file_name, SymbolTable *symbol_table)
 {
     FILE *fp;

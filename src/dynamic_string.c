@@ -311,7 +311,7 @@ DynString **split_string(DynString *str, char *chars_to_split, int *count)
     *count = 0;
 
     /* count words between chars_to_split */
-    
+
     word_count = 0;
     in_word = 0;
 
@@ -368,7 +368,7 @@ DynString **split_string(DynString *str, char *chars_to_split, int *count)
                 }
             }
 
-            /* add the curent character to the word */
+            /* add the curent char to the word */
             if (!append_char_to_string(curr_str, str->data[i]))
             {
                 free_string(curr_str);

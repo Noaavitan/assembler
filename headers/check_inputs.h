@@ -4,7 +4,7 @@
 #include "proccessor.h"
 #include "preproccessor.h"
 
-/* input checking  functions */
+/* input checking functions */
 
 /*check if label name is valid*/
 char *chek_label_name(DynString *label, SymbolTable *symbol_table, MacroTable *macro_table);

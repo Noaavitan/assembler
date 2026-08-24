@@ -108,6 +108,7 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 
     if (new_rows == NULL)
     {
+        /* todo: handle*/
         fprintf(stderr, "malloc failed\n");
         exit(1);
     }
@@ -976,6 +977,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!add_command_to_code_section(&program_data->codeSection, command))
             {
+                /* todo: handle with error table */
                 fprintf(stderr, "error adding I command\n");
 
                 continue;
@@ -1001,6 +1003,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!add_command_to_code_section(&program_data->codeSection, command))
             {
+                /* todo: handle with error table */
                 fprintf(stderr, "error adding J command\n");
             }
         }
@@ -1052,6 +1055,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type))
             {
+                /* todo: handle with error table */
                 fprintf(stderr, "error adding asciz data\n");
             }
         }

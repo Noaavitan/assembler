@@ -553,6 +553,7 @@ char *check_asciz_directive(char *line)
     /* move to after .asciz word and skip spaces */
     start += strlen(".asciz");
 
+    /*  */
     while (*start == ' ' || *start == '\t')
     {
         start++;
@@ -583,7 +584,7 @@ char *check_asciz_directive(char *line)
     }
     end++;
 
-    /* check if there are only spaces  after the string */
+    /* only spaces are allowed after the string */
     while (*end == ' ' || *end == '\t')
     {
         end++;
