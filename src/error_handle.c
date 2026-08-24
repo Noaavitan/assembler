@@ -12,14 +12,14 @@ ErrorTable error_table_init()
 }
 
 /*add new error to error table*/
-int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
+int error_table_add(ErrorTable *error_table, int line_number, char *err_message)
 {
     DynString *error_message;
     ErrorRow *new_rows;
     ErrorRow *old_rows;
     size_t i;
 
-     /* check if the pointers are valid */
+    /* check if the pointers are valid */
     if (error_table == NULL || err_message == NULL)
     {
         return 0;
@@ -28,24 +28,22 @@ int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
     /* create error message with dynstring*/
     error_message = string_init();
 
-
     if (error_message == NULL)
     {
         return 0;
     }
 
-      /* save the error message */
+    /* save the error message */
     if (!set_string(error_message, err_message))
     {
         free_string(error_message);
         return 0;
     }
 
-
     old_rows = error_table->prows;
 
     /* allocate a new array with the space for error */
-    new_rows =malloc((error_table->size + 1) * sizeof(ErrorRow));
+    new_rows = malloc((error_table->size + 1) * sizeof(ErrorRow));
 
     if (new_rows == NULL)
     {
@@ -53,7 +51,7 @@ int error_table_add(ErrorTable *error_table,int line_number, char *err_message)
         return 0;
     }
 
-     /* copy the old errors for the new array */
+    /* copy the old errors for the new array */
     for (i = 0; i < error_table->size; i++)
     {
         new_rows[i] = old_rows[i];

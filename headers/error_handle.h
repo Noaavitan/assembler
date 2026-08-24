@@ -19,7 +19,6 @@
 #define ERR_BAD_STRING "The string is bad"
 #define ERR_NUMBER_OUT_OF_RANGE "The number need to be 32 bits"
 
-
 #define ERR_COMMAND_UNKNOWN "This command is unknown "
 #define ERR_NOT_ENOUGH_OPEREND "There is not enough operands "
 #define ERR_TOO_MUCH_OPERANDS "There is too much operands"
@@ -31,7 +30,7 @@
 
 #define ERR_BAD_COMMA "This comma is unvalid"
 
-
+#define ERR_SYMBOL_TABLE_MEM_ALLOC_FAIL "failed to allocate memory for symbol table"
 
 typedef struct
 {

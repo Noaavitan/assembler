@@ -9,7 +9,6 @@
 #include "preproccessor.h"
 #include "dynamic_string.h"
 
-
 /* creates a new file name with the given extension */
 char *create_file_extension(const char *file_name, const char *ext);
 

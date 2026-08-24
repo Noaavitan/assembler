@@ -5,13 +5,21 @@
 #include "proccessor.h"
 #include "preproccessor.h"
 #include "dynamic_string.h"
-
 #include "file_handeling.h"
 
 int main(int argc, char *argv[])
 {
     int i;
     int success = EXIT_SUCCESS;
+
+    char *am_filename;
+    char *ext_filename;
+    char *ob_filename;
+    char *ent_filename;
+
+    SymbolTable symbol_table;
+    ProgramData pd;
+    MacroTable macro_table;
 
     if (argc < 2)
     {
@@ -21,15 +29,6 @@ int main(int argc, char *argv[])
 
     for (i = 1; i < argc; i++)
     {
-        SymbolTable symbol_table;
-        ProgramData pd;
-        MacroTable macro_table;
-
-        char *am_filename;
-        char *ext_filename;
-        char *ob_filename;
-        char *ent_filename;
-
         symbol_table = symbol_table_init();
         pd = program_data_init();
         macro_table = macro_table_init();
@@ -65,9 +64,7 @@ int main(int argc, char *argv[])
         }
         else if (second_pass(am_filename, &symbol_table, &pd) == 0)
         {
-
             printf("Processing (second pass) failed for file: %s\n", am_filename);
-
             success = EXIT_FAILURE;
         }
         else
@@ -75,6 +72,7 @@ int main(int argc, char *argv[])
             create_extern_file(ext_filename, &symbol_table);
             create_object_file(ob_filename, &pd);
             create_entry_file(ent_filename, &symbol_table);
+            printf("  finished processing successfully\n");
         }
 
         macro_table_free(&macro_table);
@@ -85,6 +83,7 @@ int main(int argc, char *argv[])
         free(ext_filename);
         free(ob_filename);
         free(ent_filename);
+        printf("\n");
     }
 
     return success;

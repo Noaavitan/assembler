@@ -2,7 +2,6 @@
 #include "error_handle.h"
 #include <ctype.h>
 
-
 /* creates empty macro table*/
 MacroTable macro_table_init(void)
 {
@@ -19,14 +18,14 @@ void extend_row_content(MacroRow *row, char *line)
     /* check if the pointers are valid */
     if (row == NULL || row->macro_content == NULL || line == NULL)
     {
-        fprintf(stderr, "extend_row_content: row is NULL\n");
+        printf("extend_row_content: row is NULL\n");
         return;
     }
 
     /* add the line to the macro content */
     if (append_string(row->macro_content, line) == 0)
     {
-        fprintf(stderr, "Failed to append line to macro content\n");
+        printf("Failed to append line to macro content\n");
         return;
     }
 }
@@ -346,6 +345,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
     if (as_fp == NULL)
     {
+        error_table_free(&errors);
         fclose(as_fp);
         return 0;
     }
@@ -356,7 +356,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
     if (am_name == NULL)
     {
-
+        error_table_free(&errors);
         fclose(as_fp);
         free(am_name);
         return 0;
@@ -370,7 +370,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
     if (am_fp == NULL)
     {
-
+        error_table_free(&errors);
         fclose(as_fp);
         free(am_name);
         return 0;
@@ -469,9 +469,6 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
             break;
         }
     }
-    /*todo: check if i need to print it*/
-    macro_table_print(macro_table);
-
     fclose(as_fp);
     fclose(am_fp);
 

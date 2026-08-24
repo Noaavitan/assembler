@@ -173,7 +173,6 @@ static const char *const j_commands[] = {
     HLT_COMMAND_NAME};
 static const int j_opcodes[] = {30, 31, 32, 63};
 
-
 /* program data functions */
 ProgramData program_data_init(void);
 void print_prog_data(ProgramData *program_data);
@@ -182,7 +181,7 @@ void program_data_free(ProgramData *program_data);
 
 /* symbol table */
 SymbolTable symbol_table_init(void);
-void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
+int symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
 void symbol_table_print_row(SymbolTableRow *row);
 void symbol_table_print(SymbolTable *table);
 void symbol_table_free(SymbolTable *table);

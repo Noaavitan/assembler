@@ -93,7 +93,7 @@ SymbolTable symbol_table_init()
 }
 
 /*adds  new row to the symbol table*/
-void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute)
+int symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute)
 {
     size_t i;
     size_t curr_size;
@@ -109,8 +109,7 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
     if (new_rows == NULL)
     {
         /* todo: handle*/
-        fprintf(stderr, "malloc failed\n");
-        exit(1);
+        return -1;
     }
 
     /* copy the old rows */
@@ -131,6 +130,7 @@ void symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int at
 
     table->prows = new_rows;
     table->size = curr_size + 1;
+    return 0;
 }
 
 /*print one row from symbol table*/
@@ -849,7 +849,8 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
     if (am_file == NULL || symbol_table == NULL || program_data == NULL || fp == NULL)
     {
-        printf("first pass error \n");
+        printf("first pass error - invalid pointers \n");
+        error_table_free(&errors);
         return 0;
     }
 
@@ -871,8 +872,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
         /* split the line to separate parts */
         splited_line = split_parse_line_by_non_empty(line, &split_count);
-
-        print_splitted_line(splited_line, line_number, split_count);
 
         /*first, check if label exists, and if so if its valid*/
         label_status = NO_LABEL;
@@ -931,7 +930,13 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             /* delete : from the label */
             slice_string(splited_line[0], 0, -1);
 
-            symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag);
+            if(symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag) == -1) {
+                error_table_add(&errors, line_number, ERR_SYMBOL_TABLE_MEM_ALLOC_FAIL);
+                free_splitted_line(splited_line, split_count);
+                error_table_print(&errors);
+                error_table_free(&errors);
+                return 0;
+            }
         }
         /* handle r command */
         if (line_type == R_COMMAND)
@@ -951,10 +956,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             command = encode_r_command(splited_line, start_of_command_index);
 
-            /*todo: mention that this is a fatal error in every printf not added to the error table*/
             if (!add_command_to_code_section(&program_data->codeSection, command))
             {
-                printf("error adding R command\n");
+                error_table_add(&errors, line_number, "failed to add r command to code section");
+                error_table_print(&errors);
+                error_table_free(&errors);
+                return 0;
             }
         }
         /* handle i command */
@@ -977,10 +984,10 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!add_command_to_code_section(&program_data->codeSection, command))
             {
-                /* todo: handle with error table */
-                fprintf(stderr, "error adding I command\n");
-
-                continue;
+                error_table_add(&errors, line_number, "failed to add i command to code section");
+                error_table_print(&errors);
+                error_table_free(&errors);
+                return 0;
             }
         }
         /* handle j command */
@@ -1003,8 +1010,10 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!add_command_to_code_section(&program_data->codeSection, command))
             {
-                /* todo: handle with error table */
-                fprintf(stderr, "error adding J command\n");
+                error_table_add(&errors, line_number, "failed to add j command to code section");
+                error_table_print(&errors);
+                error_table_free(&errors);
+                return 0;
             }
         }
         /* checks entry and extern */
@@ -1015,7 +1024,6 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             if (error_message != NULL)
             {
                 error_table_add(&errors, line_number, error_message);
-
                 free_splitted_line(splited_line, split_count);
                 continue;
             }
@@ -1036,7 +1044,10 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type))
             {
-                printf("error adding data\n");
+                error_table_add(&errors, line_number, "failed to encode data to data section");
+                error_table_print(&errors);
+                error_table_free(&errors);
+                return 0;
             }
         }
 
@@ -1055,8 +1066,10 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (!encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type))
             {
-                /* todo: handle with error table */
-                fprintf(stderr, "error adding asciz data\n");
+                error_table_add(&errors, line_number, "failed to encode asciz data to data section");
+                error_table_print(&errors);
+                error_table_free(&errors);
+                return 0;
             }
         }
         /* add the extern symbol to symbol table */
@@ -1133,7 +1146,8 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
     if (am_file == NULL || symbol_table == NULL || program_data == NULL || fp == NULL)
     {
         printf("second pass error- null data\n");
-        return -1;
+        error_table_free(&errors);
+        return 0;
     }
 
     /*handle each line */
@@ -1152,8 +1166,10 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
         if (splited_line == NULL)
         {
             fclose(fp);
-            printf("splited line null\n");
-            return -1;
+            error_table_add(&errors, line_number, "splited line is null");
+            error_table_print(&errors);
+            error_table_free(&errors);
+            return 0;
         }
 
         /* skip the label in the line  */

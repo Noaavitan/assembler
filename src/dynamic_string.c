@@ -70,7 +70,7 @@ int reserve_string(DynString *str, size_t min_capacity)
 int set_string(DynString *str, char *text)
 {
     size_t text_len;
-    
+
     if (str == NULL || text == NULL)
     {
         return 0;
@@ -123,7 +123,6 @@ int append_string(DynString *str, char *text)
     size_t text_len;
     size_t new_text_len;
 
-    
     if (str == NULL || text == NULL)
     {
         return 0;
@@ -177,7 +176,6 @@ char string_char_at(DynString *str, int i)
 {
     int index;
 
-    
     if (str == NULL || str->data == NULL)
     {
         return '\0';

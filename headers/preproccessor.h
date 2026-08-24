@@ -15,7 +15,7 @@ typedef char MacroName[MAX_NAME_LEN];
 typedef struct
 {
     MacroName name;
-    DynString *macro_content; 
+    DynString *macro_content;
 } MacroRow;
 
 typedef struct
@@ -23,7 +23,6 @@ typedef struct
     MacroRow *prows;
     size_t size;
 } MacroTable;
-
 
 typedef struct
 {
