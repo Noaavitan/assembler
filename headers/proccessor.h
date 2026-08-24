@@ -1,4 +1,3 @@
-
 #ifndef PROCESSOR_H
 #define PROCESSOR_H
 
@@ -8,13 +7,8 @@
 #include <string.h>
 #include "dynamic_string.h"
 #include "preproccessor.h"
-
-#define MAX_SYMBOL_LEN 31
-
-#define CODE_ATTR 0x01
-#define DATA_ATTR 0x02
-#define EXTERN_ATTR 0x04
-#define ENTRY_ATTR 0x08
+#include "program_data.h"
+#include "symbol_table.h"
 
 #define DB_DIRECTIVE_NAME "db"
 #define DH_DIRECTIVE_NAME "dh"
@@ -62,9 +56,6 @@
 #define DATA_DIRECTIVES_SIZE 4
 #define SYMBOL_DIRECTIVES_SIZE 2
 
-typedef int32_t commandData;
-typedef char SymbolName[MAX_SYMBOL_LEN + 1];
-
 typedef enum
 {
     NO_LABEL,
@@ -90,40 +81,6 @@ typedef enum
 
     INVALID_LINE
 } LineType;
-
-typedef struct
-{
-    int ic;
-    commandData *commands;
-    size_t size;
-} CodeSection;
-
-typedef struct
-{
-    int dc;
-    commandData *commands;
-    size_t size;
-} DataSection;
-
-typedef struct
-{
-    DataSection dataSection;
-    CodeSection codeSection;
-} ProgramData;
-
-typedef struct
-{
-    SymbolName name;
-    int value;
-    int attribute; /*todo: change to ENUM*/
-
-} SymbolTableRow;
-
-typedef struct
-{
-    SymbolTableRow *prows;
-    size_t size;
-} SymbolTable;
 
 static const char *const data_directives[] = {
     DB_DIRECTIVE_NAME,
@@ -173,20 +130,6 @@ static const char *const j_commands[] = {
     HLT_COMMAND_NAME};
 static const int j_opcodes[] = {30, 31, 32, 63};
 
-/* program data functions */
-ProgramData program_data_init(void);
-void print_prog_data(ProgramData *program_data);
-void print_command_data(commandData *commands, size_t size);
-void program_data_free(ProgramData *program_data);
-
-/* symbol table */
-SymbolTable symbol_table_init(void);
-int symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int attribute);
-void symbol_table_print_row(SymbolTableRow *row);
-void symbol_table_print(SymbolTable *table);
-void symbol_table_free(SymbolTable *table);
-SymbolTableRow *symbol_table_find(SymbolTable *table, char *name);
-
 /* line handle cases */
 int empty_or_comment(char *line);
 int split_asciz_string(DynString ***strings, int *count, char *line);
@@ -199,7 +142,6 @@ commandData encode_r_command(DynString **splited_line, int start_of_command_inde
 commandData encode_i_command(DynString **splited_line, int start_of_command_index);
 commandData encode_j_command(DynString **splited_line, int start_of_command_index);
 int add_command_to_code_section(CodeSection *code_section, commandData command);
-void print_command_binary(commandData command);
 
 /* data encoding */
 int add_byte_to_data_section(DataSection *data_section, commandData value);

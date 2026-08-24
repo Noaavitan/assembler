@@ -66,7 +66,7 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
     if (new_rows == NULL)
     {
         free_string(new_content);
-        fprintf(stderr, "realloc failed in macro_table_add_row\n");
+        printf("realloc failed in macro_table_add_row\n");
         return;
     }
 
@@ -201,7 +201,7 @@ void macro_table_free(MacroTable *table)
 }
 
 /* check and return the line type to handle each line of the as file*/
-Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index)
+MacroLineType macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index)
 {
     MacroName first_word;
     int word_read;
@@ -338,7 +338,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
     MacroRow *current_macro = NULL;
 
     char line[100];
-    Line_type line_type;
+    MacroLineType line_type;
     int macro_index = -1;
 
     as_fp = fopen(file_name, "r");

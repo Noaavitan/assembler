@@ -36,7 +36,7 @@ typedef enum
     MACRO_END,
     MACRO_BODY,
     REGULAR_LINE
-} Line_type;
+} MacroLineType;
 
 /*table functions */
 /* creates empty macro table*/
@@ -65,7 +65,7 @@ void macro_table_free(MacroTable *table);
 
 /*macro handling functions*/
 /* check and return the line type to handle each line of the as file*/
-Line_type macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
+MacroLineType macro_check_line_type(char *line, MacroRow *current_macro, MacroTable *macro_table, int *macro_index);
 
 /* validation for the macro name*/
 char *chek_macro_name(char *line);
