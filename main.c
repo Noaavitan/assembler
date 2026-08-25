@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
 
         printf("processing file: %s\n", argv[i]);
 
-        if (macro_process_file(argv[i], &macro_table) == 0)
+        if (macro_process_file(argv[i], &macro_table) == -1)
         {
             printf("preprocessor failed for file: %s\n", argv[i]);
             success = EXIT_FAILURE;
@@ -57,12 +57,12 @@ int main(int argc, char *argv[])
 
             success = EXIT_FAILURE;
         }
-        else if (first_pass(am_filename, &symbol_table, &pd, &macro_table) == 0)
+        else if (first_pass(am_filename, &symbol_table, &pd, &macro_table) == -1)
         {
             printf("Processing (first pass) failed for file: %s\n", am_filename);
             success = EXIT_FAILURE;
         }
-        else if (second_pass(am_filename, &symbol_table, &pd) == 0)
+        else if (second_pass(am_filename, &symbol_table, &pd) == -1)
         {
             printf("Processing (second pass) failed for file: %s\n", am_filename);
             success = EXIT_FAILURE;

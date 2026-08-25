@@ -46,7 +46,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
     /* check if the pointers are valid */
     if (strings == NULL || *strings == NULL || count == NULL || line == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* save the old array with his size */
@@ -65,7 +65,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
     /* if its not asciz */
     if (i == old_count)
     {
-        return 1;
+        return 0;
     }
 
     /* find .asciz in the original line */
@@ -73,7 +73,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
 
     if (asciz_position == NULL)
     {
-        return 1;
+        return 0;
     }
 
     /* find the open and close quote */
@@ -81,13 +81,13 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
 
     if (start_quote == NULL)
     {
-        return 1;
+        return 0;
     }
 
     end_quote = strchr(start_quote + 1, '"');
     if (end_quote == NULL)
     {
-        return 1;
+        return 0;
     }
 
     /* how much chrecters inside the quotes */
@@ -99,7 +99,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
     new_array = malloc(new_count * sizeof(*new_array));
     if (new_array == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* keep label if it exists */
@@ -121,10 +121,10 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
             }
 
             free(new_array);
-            return 0;
+            return -1;
         }
 
-        if (!append_char_to_string(new_string, start_quote[j + 1]))
+        if (append_char_to_string(new_string, start_quote[j + 1]) == -1)
         {
             free_string(new_string);
 
@@ -134,7 +134,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
             }
 
             free(new_array);
-            return 0;
+            return -1;
         }
 
         new_array[i + 1 + j] = new_string;
@@ -152,7 +152,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
     *strings = new_array;
     *count = new_count;
 
-    return 1;
+    return 0;
 }
 
 /*split line into non empty parts and handle .asciz strings separately*/
@@ -435,7 +435,7 @@ int add_command_to_code_section(CodeSection *code_section, commandData command)
 
     if (commands == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* add the new command */
@@ -444,7 +444,7 @@ int add_command_to_code_section(CodeSection *code_section, commandData command)
 
     code_section->size++;
 
-    return 1;
+    return 0;
 }
 
 /* add value to the data section*/
@@ -457,7 +457,7 @@ int add_byte_to_data_section(DataSection *data_section, commandData value)
 
     if (temp == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* add the new value */
@@ -465,7 +465,7 @@ int add_byte_to_data_section(DataSection *data_section, commandData value)
     data_section->commands[data_section->size] = value;
     data_section->size++;
 
-    return 1;
+    return 0;
 }
 
 /*encodes data directive and add their bytes to data section*/
@@ -482,10 +482,10 @@ int encode_data(DynString **splited_line, int curr_str_index, int split_count, D
         for (i = curr_str_index + 1; i < split_count; i++)
         {
             value = atoi(splited_line[i]->data);
-            if (!add_byte_to_data_section(data_section, value & 0xFF))
+            if (add_byte_to_data_section(data_section, value & 0xFF) == -1)
             {
 
-                return 0;
+                return -1;
             }
         }
     }
@@ -499,17 +499,17 @@ int encode_data(DynString **splited_line, int curr_str_index, int split_count, D
             uvalue = (uint32_t)value;
             status = 1;
 
-            status &= add_byte_to_data_section(data_section, uvalue & 0xFF);
-            status &= add_byte_to_data_section(data_section, (uvalue >> 8) & 0xFF);
+            status &= (add_byte_to_data_section(data_section, uvalue & 0xFF) == 0);
+            status &= (add_byte_to_data_section(data_section, (uvalue >> 8) & 0xFF) == 0);
 
             if (!status)
             {
-                return 0;
+                return -1;
             }
         }
     }
 
-    /* encode dw values - 4 bytes for each value */
+    /* encode dw values- 4 bytes for each value */
     else if (line_type == DW_DIRECTIVE)
     {
         for (i = curr_str_index + 1; i < split_count; i++)
@@ -518,14 +518,14 @@ int encode_data(DynString **splited_line, int curr_str_index, int split_count, D
             uvalue = (uint32_t)value;
             status = 1;
 
-            status &= add_byte_to_data_section(data_section, uvalue & 0xFF);
-            status &= add_byte_to_data_section(data_section, (uvalue >> 8) & 0xFF);
-            status &= add_byte_to_data_section(data_section, (uvalue >> 16) & 0xFF);
-            status &= add_byte_to_data_section(data_section, (uvalue >> 24) & 0xFF);
+            status &= (add_byte_to_data_section(data_section, uvalue & 0xFF) == 0);
+            status &= (add_byte_to_data_section(data_section, (uvalue >> 8) & 0xFF) == 0);
+            status &= (add_byte_to_data_section(data_section, (uvalue >> 16) & 0xFF) == 0);
+            status &= (add_byte_to_data_section(data_section, (uvalue >> 24) & 0xFF) == 0);
 
             if (!status)
             {
-                return 0;
+                return -1;
             }
         }
     }
@@ -535,18 +535,18 @@ int encode_data(DynString **splited_line, int curr_str_index, int split_count, D
     {
         for (i = curr_str_index + 1; i < split_count; i++)
         {
-            if (!add_byte_to_data_section(data_section, (unsigned char)splited_line[i]->data[0]))
+            if (add_byte_to_data_section(data_section, (unsigned char)splited_line[i]->data[0]) == -1)
             {
-                return 0;
+                return -1;
             }
         }
-        if (!add_byte_to_data_section(data_section, 0))
+        if (add_byte_to_data_section(data_section, 0) == -1)
         {
-            return 0;
+            return -1;
         }
     }
 
-    return 1;
+    return 0;
 }
 
 /*print the splitted line with its line number*/
@@ -629,7 +629,7 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
     {
         printf("first pass error - invalid pointers \n");
         error_table_free(&errors);
-        return 0;
+        return -1;
     }
 
     /* initialize ic and dc  */
@@ -708,12 +708,13 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             /* delete : from the label */
             slice_string(splited_line[0], 0, -1);
 
-            if(symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag) == -1) {
+            if (symbol_table_add_row(symbol_table, splited_line[0]->data, symbol_value, symbol_flag) == -1)
+            {
                 error_table_add(&errors, line_number, ERR_SYMBOL_TABLE_MEM_ALLOC_FAIL);
                 free_splitted_line(splited_line, split_count);
                 error_table_print(&errors);
                 error_table_free(&errors);
-                return 0;
+                return -1;
             }
         }
         /* handle r command */
@@ -734,12 +735,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             command = encode_r_command(splited_line, start_of_command_index);
 
-            if (!add_command_to_code_section(&program_data->codeSection, command))
+            if (add_command_to_code_section(&program_data->codeSection, command) == -1)
             {
                 error_table_add(&errors, line_number, "failed to add r command to code section");
                 error_table_print(&errors);
                 error_table_free(&errors);
-                return 0;
+                return -1;
             }
         }
         /* handle i command */
@@ -760,12 +761,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             command = encode_i_command(splited_line, start_of_command_index);
 
-            if (!add_command_to_code_section(&program_data->codeSection, command))
+            if (add_command_to_code_section(&program_data->codeSection, command) == -1)
             {
                 error_table_add(&errors, line_number, "failed to add i command to code section");
                 error_table_print(&errors);
                 error_table_free(&errors);
-                return 0;
+                return -1;
             }
         }
         /* handle j command */
@@ -786,12 +787,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             command = encode_j_command(splited_line, start_of_command_index);
 
-            if (!add_command_to_code_section(&program_data->codeSection, command))
+            if (add_command_to_code_section(&program_data->codeSection, command) == -1)
             {
                 error_table_add(&errors, line_number, "failed to add j command to code section");
                 error_table_print(&errors);
                 error_table_free(&errors);
-                return 0;
+                return -1;
             }
         }
         /* checks entry and extern */
@@ -820,12 +821,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
                 continue;
             }
 
-            if (!encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type))
+            if (encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type) == -1)
             {
                 error_table_add(&errors, line_number, "failed to encode data to data section");
                 error_table_print(&errors);
                 error_table_free(&errors);
-                return 0;
+                return -1;
             }
         }
 
@@ -842,12 +843,12 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
                 continue;
             }
 
-            if (!encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type))
+            if (encode_data(splited_line, start_of_command_index, split_count, &program_data->dataSection, line_type) == -1)
             {
                 error_table_add(&errors, line_number, "failed to encode asciz data to data section");
                 error_table_print(&errors);
                 error_table_free(&errors);
-                return 0;
+                return -1;
             }
         }
         /* add the extern symbol to symbol table */
@@ -890,11 +891,11 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
         error_table_print(&errors);
         error_table_free(&errors);
 
-        return 0;
+        return -1;
     }
 
     error_table_free(&errors);
-    return 1;
+    return 0;
 }
 
 /* the second pass on the .am file*/
@@ -925,7 +926,7 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
     {
         printf("second pass error- null data\n");
         error_table_free(&errors);
-        return 0;
+        return -1;
     }
 
     /*handle each line */
@@ -947,7 +948,7 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
             error_table_add(&errors, line_number, "splited line is null");
             error_table_print(&errors);
             error_table_free(&errors);
-            return 0;
+            return -1;
         }
 
         /* skip the label in the line  */
@@ -1111,9 +1112,9 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
     {
         error_table_print(&errors);
         error_table_free(&errors);
-        return 0;
+        return -1;
     }
 
     error_table_free(&errors);
-    return 1;
+    return 0;
 }

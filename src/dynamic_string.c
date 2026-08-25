@@ -40,13 +40,13 @@ int reserve_string(DynString *str, size_t min_capacity)
 
     if (str == NULL)
     {
-        return 0;
+        return -1;
     }
     new_capacity = str->capacity;
 
     if (min_capacity <= str->capacity)
     {
-        return 1;
+        return 0;
     }
 
     while (new_capacity < min_capacity)
@@ -57,13 +57,13 @@ int reserve_string(DynString *str, size_t min_capacity)
     new_str_data = realloc(str->data, new_capacity);
     if (new_str_data == NULL)
     {
-        return 0;
+        return -1;
     }
 
     str->data = new_str_data;
     str->capacity = new_capacity;
 
-    return 1;
+    return 0;
 }
 
 /*replace the string in dynstring to a new string*/
@@ -73,22 +73,22 @@ int set_string(DynString *str, char *text)
 
     if (str == NULL || text == NULL)
     {
-        return 0;
+        return -1;
     }
 
     text_len = strlen(text);
 
     /* check if there is enough memory */
-    if (!reserve_string(str, text_len + 1))
+    if (reserve_string(str, text_len + 1) == -1)
     {
-        return 0;
+        return -1;
     }
 
     /* copy the new text and update the length  into the dynstring struct*/
     strcpy(str->data, text);
     str->length = text_len;
 
-    return 1;
+    return 0;
 }
 
 /*creates a new dynstring from a given char array*/
@@ -108,7 +108,7 @@ DynString *string_init_fron_char_arr(char *c)
     }
 
     /* put the input text inside dyntring*/
-    if (!set_string(str, c))
+    if (set_string(str, c) == -1)
     {
         free_string(str);
         return NULL;
@@ -125,22 +125,22 @@ int append_string(DynString *str, char *text)
 
     if (str == NULL || text == NULL)
     {
-        return 0;
+        return -1;
     }
 
     text_len = strlen(text);
     new_text_len = str->length + text_len;
 
-    if (!reserve_string(str, new_text_len + 1))
+    if (reserve_string(str, new_text_len + 1) == -1)
     {
-        return 0;
+        return -1;
     }
 
     /*adding the text and length to dynstring */
     strcpy(str->data + str->length, text);
     str->length = new_text_len;
 
-    return 1;
+    return 0;
 }
 
 /*appending one char to the end of a given dynstring */
@@ -150,16 +150,16 @@ int append_char_to_string(DynString *str, char character)
 
     if (str == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* calculate the space needed for new character and \0 */
     new_size = str->length + 2;
 
     /* check if  there is enough memory */
-    if (!reserve_string(str, new_size))
+    if (reserve_string(str, new_size) == -1)
     {
-        return 0;
+        return -1;
     }
 
     /* add the character to the end of the string */
@@ -168,7 +168,7 @@ int append_char_to_string(DynString *str, char character)
     str->length++;
     str->data[str->length] = '\0';
 
-    return 1;
+    return 0;
 }
 
 /* returns the character at index in the dynstring , hendle negative index from the end of the string */
@@ -301,7 +301,7 @@ DynString **split_string(DynString *str, char *chars_to_split, int *count)
     DynString *curr_str;
     int word_count, word_index, in_word, i, j;
 
-    if (str->data == NULL || chars_to_split == NULL || count == NULL)
+    if (str == NULL ||str->data == NULL || chars_to_split == NULL || count == NULL)
     {
         return NULL;
     }
@@ -366,8 +366,8 @@ DynString **split_string(DynString *str, char *chars_to_split, int *count)
                 }
             }
 
-            /* add the curent char to the word */
-            if (!append_char_to_string(curr_str, str->data[i]))
+            /* try to add the current char to the word */
+            if (append_char_to_string(curr_str, str->data[i]) == -1)
             {
                 free_string(curr_str);
 

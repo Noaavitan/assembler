@@ -65,13 +65,13 @@ int create_object_file(char *file_name, ProgramData *program_data)
 
     if (file_name == NULL || program_data == NULL)
     {
-        return 0;
+        return -1;
     }
 
     fp = fopen(file_name, "w");
     if (fp == NULL)
     {
-        return 0;
+        return -1;
     }
 
     fprintf(fp, "%d %d\n", program_data->codeSection.ic - 100, program_data->dataSection.dc);
@@ -122,7 +122,7 @@ int create_object_file(char *file_name, ProgramData *program_data)
 
     fclose(fp);
 
-    return 1;
+    return 0;
 }
 
 /* creates the extern file if external symbols were used */
@@ -134,12 +134,12 @@ int create_extern_file(char *file_name, SymbolTable *symbol_table)
 
     if (file_name == NULL || symbol_table == NULL)
     {
-        return 0;
+        return -1;
     }
 
     if (symbol_table->prows == NULL)
     {
-        return 1;
+        return 0;
     }
 
     for (i = 0; i < symbol_table->size; i++)
@@ -153,14 +153,14 @@ int create_extern_file(char *file_name, SymbolTable *symbol_table)
 
     if (!has_extern_usage)
     {
-        return 1;
+        return 0;
     }
 
     fp = fopen(file_name, "w");
 
     if (fp == NULL)
     {
-        return 0;
+        return -1;
     }
 
     for (i = 0; i < symbol_table->size; i++)
@@ -172,7 +172,7 @@ int create_extern_file(char *file_name, SymbolTable *symbol_table)
     }
 
     fclose(fp);
-    return 1;
+    return 0;
 }
 
 /* creates the entry file if entry symbols exist */
@@ -184,7 +184,7 @@ int create_entry_file(char *file_name, SymbolTable *symbol_table)
 
     if (file_name == NULL || symbol_table == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /*check for entry symbol*/
@@ -200,13 +200,13 @@ int create_entry_file(char *file_name, SymbolTable *symbol_table)
     /* don't create an entry file if the file have no enntry */
     if (!has_entry)
     {
-        return 1;
+        return 0;
     }
 
     fp = fopen(file_name, "w");
     if (fp == NULL)
     {
-        return 0;
+        return -1;
     }
 
     for (i = 0; i < symbol_table->size; i++)
@@ -217,5 +217,5 @@ int create_entry_file(char *file_name, SymbolTable *symbol_table)
         }
     }
     fclose(fp);
-    return 1;
+    return 0;
 }

@@ -22,7 +22,7 @@ int error_table_add(ErrorTable *error_table, int line_number, char *err_message)
     /* check if the pointers are valid */
     if (error_table == NULL || err_message == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* create error message with dynstring*/
@@ -30,14 +30,14 @@ int error_table_add(ErrorTable *error_table, int line_number, char *err_message)
 
     if (error_message == NULL)
     {
-        return 0;
+        return -1;
     }
 
     /* save the error message */
-    if (!set_string(error_message, err_message))
+    if (set_string(error_message, err_message)==-1)
     {
         free_string(error_message);
-        return 0;
+        return -1;
     }
 
     old_rows = error_table->prows;
@@ -48,7 +48,7 @@ int error_table_add(ErrorTable *error_table, int line_number, char *err_message)
     if (new_rows == NULL)
     {
         free_string(error_message);
-        return 0;
+        return -1;
     }
 
     /* copy the old errors for the new array */
@@ -64,7 +64,8 @@ int error_table_add(ErrorTable *error_table, int line_number, char *err_message)
     free(old_rows);
     error_table->prows = new_rows;
     error_table->size++;
-    return 1;
+
+    return 0;
 }
 
 /*print all of the errors in the error table*/

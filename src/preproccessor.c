@@ -23,7 +23,7 @@ void extend_row_content(MacroRow *row, char *line)
     }
 
     /* add the line to the macro content */
-    if (append_string(row->macro_content, line) == 0)
+    if (append_string(row->macro_content, line) == -1)
     {
         printf("Failed to append line to macro content\n");
         return;
@@ -347,7 +347,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
     {
         error_table_free(&errors);
         fclose(as_fp);
-        return 0;
+        return -1;
     }
 
     /* create the .am file and open it */
@@ -359,7 +359,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
         error_table_free(&errors);
         fclose(as_fp);
         free(am_name);
-        return 0;
+        return -1;
     }
 
     strcpy(am_name, file_name);
@@ -373,7 +373,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
         error_table_free(&errors);
         fclose(as_fp);
         free(am_name);
-        return 0;
+        return -1;
     }
 
     /*read every line in the file a handle the line by its type */
@@ -480,12 +480,12 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
 
         remove(am_name);
         free(am_name);
-        return 0;
+        return -1;
     }
 
     /* free memory */
     error_table_free(&errors);
     free(am_name);
 
-    return 1;
+    return 0;
 }
