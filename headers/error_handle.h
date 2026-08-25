@@ -2,7 +2,7 @@
 #define ERROR_HANDLE_H
 
 #include "dynamic_string.h"
-
+/*common errors */
 #define ERR_MISSING_MACRO_NAME "The macro name is missing"
 #define ERR_MACRO_EXTRA_TEXT "There is extra text after macro name"
 #define ERR_MACRO_SAVED "The macro is save word"
@@ -10,6 +10,7 @@
 #define ERR__TEXT_AFTER_MACRO_END "There is extra text after mcroend"
 #define ERR_LONG_MACRO "The macro is too long"
 
+#define ERR_SYMBOL_TABLE_MEM_ALLOC_FAIL "failed to allocate memory for symbol table"
 #define ERR_LONG_LINE "The line is too long"
 #define ERR_BAD_LABEL "The label is unvalid"
 #define ERR_LABEL_EXIST "This label is exist, you can config label once"
@@ -30,8 +31,7 @@
 
 #define ERR_BAD_COMMA "This comma is unvalid"
 
-#define ERR_SYMBOL_TABLE_MEM_ALLOC_FAIL "failed to allocate memory for symbol table"
-
+/* error table struct that hold all the errors until preproccessor/proccessor end*/
 typedef struct
 {
     int line_number;

@@ -346,7 +346,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
     if (as_fp == NULL)
     {
         error_table_free(&errors);
-        fclose(as_fp);
+        /*fclose(as_fp);*/
         return -1;
     }
 

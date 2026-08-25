@@ -16,6 +16,7 @@
 
 typedef char SymbolName[MAX_SYMBOL_LEN + 1];
 
+/* struct that hold the symbol table */
 typedef struct
 {
     SymbolName name;

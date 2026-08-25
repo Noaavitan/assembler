@@ -12,6 +12,8 @@
 #define MAX_LINE_LEN 81
 #define MAX_NAME_LEN 21
 typedef char MacroName[MAX_NAME_LEN];
+
+/*macro and its content is in oe row inside mcrotable*/
 typedef struct
 {
     MacroName name;

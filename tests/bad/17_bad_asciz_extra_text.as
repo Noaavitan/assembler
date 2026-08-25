@@ -1,1 +1,0 @@
-.asciz "hello" extra

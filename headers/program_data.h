@@ -9,7 +9,7 @@
 #include "preproccessor.h"
 
 typedef int32_t commandData;
-
+/* strucאs that hold program code and data */
 typedef struct
 {
     int ic;

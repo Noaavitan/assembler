@@ -623,12 +623,12 @@ char *check_commas(char *line, int split_count, int command_index, LineType line
 
     if (comma_count < commas_num)
     {
-        return "error : missing comma";
+        return "missing comma";
     }
 
     if (comma_count > commas_num)
     {
-        return "error : too much commas ";
+        return "too much commas ";
     }
 
     return NULL;
