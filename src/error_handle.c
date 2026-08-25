@@ -19,7 +19,6 @@ int error_table_add(ErrorTable *error_table, int line_number, char *err_message)
     ErrorRow *old_rows;
     size_t i;
 
-    /* check if the pointers are valid */
     if (error_table == NULL || err_message == NULL)
     {
         return -1;

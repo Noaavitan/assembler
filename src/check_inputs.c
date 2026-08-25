@@ -82,7 +82,7 @@ char *check_register(DynString *operand)
     int reg_num;
     int operand_length;
 
-    /* check if the pointer is valid */
+    
     if (operand == NULL)
     {
         return ERR_BAD_REGISTER;
@@ -536,7 +536,7 @@ char *check_asciz_directive(char *line)
     char *end;
     char *p;
 
-    /* check if the pointer is valid */
+    
     if (line == NULL)
     {
         return ERR_BAD_STRING;

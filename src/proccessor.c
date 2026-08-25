@@ -43,7 +43,6 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
     int i, j, k;
     int old_count, char_count, new_count;
 
-    /* check if the pointers are valid */
     if (strings == NULL || *strings == NULL || count == NULL || line == NULL)
     {
         return -1;
@@ -589,7 +588,6 @@ void free_splitted_line(DynString **splited_line, int split_count)
 {
     int i;
 
-    /* check if the pointer is valid */
     if (splited_line == NULL)
     {
         return;
@@ -860,7 +858,13 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
 
             if (existing_symbol == NULL)
             {
-                symbol_table_add_row(symbol_table, splited_line[start_of_command_index + 1]->data, 0, EXTERN_ATTR);
+                if (symbol_table_add_row(symbol_table, splited_line[start_of_command_index + 1]->data, 0, EXTERN_ATTR) == -1)
+                {
+                    free_splitted_line(splited_line, split_count);
+                    fclose(fp);
+                    error_table_free(&errors);
+                    return -1;
+                }
             }
             else if (!(existing_symbol->attribute & EXTERN_ATTR))
             {
@@ -1076,7 +1080,13 @@ int second_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_d
                         cur_address = 100 + code_index * 4;
                         if (symbol->attribute & EXTERN_ATTR)
                         {
-                            symbol_table_add_row(symbol_table, operand->data, cur_address, EXTERN_ATTR);
+                            if (symbol_table_add_row(symbol_table, operand->data, cur_address, EXTERN_ATTR) == -1)
+                            {
+                                free_splitted_line(splited_line, split_count);
+                                fclose(fp);
+                                error_table_free(&errors);
+                                return -1;
+                            }
                         }
                         else
                         {

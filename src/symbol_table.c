@@ -107,7 +107,7 @@ SymbolTableRow *symbol_table_find(SymbolTable *table, char *name)
 {
     size_t i;
 
-    /* check if the pointers are valid */
+    
     if (table == NULL || name == NULL)
     {
         return NULL;

@@ -15,7 +15,7 @@ MacroTable macro_table_init(void)
 /* add line to the content of a macro row*/
 void extend_row_content(MacroRow *row, char *line)
 {
-    /* check if the pointers are valid */
+    
     if (row == NULL || row->macro_content == NULL || line == NULL)
     {
         printf("extend_row_content: row is NULL\n");
@@ -38,7 +38,6 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
     DynString *new_content;
     MacroName name_copy;
 
-    /* check if the pointers is valid */
     if (table == NULL || name == NULL)
     {
         return;
@@ -50,6 +49,7 @@ void macro_table_add_row(MacroTable *table, MacroName name, char *macro_content)
     }
 
     strcpy(name_copy, name);
+
     /* create the macro content */
     new_content = (macro_content == NULL) ? string_init() : string_init_fron_char_arr(macro_content);
 
@@ -483,7 +483,7 @@ int macro_process_file(char *file_name, MacroTable *macro_table)
         return -1;
     }
 
-    /* free memory */
+   
     error_table_free(&errors);
     free(am_name);
 

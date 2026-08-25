@@ -61,7 +61,7 @@ void print_command_data(commandData *commands, size_t size)
 /*frees the memory used by program data*/
 void program_data_free(ProgramData *program_data)
 {
-    /* check if the pointer is valid */
+
     if (program_data == NULL)
     {
         return;
