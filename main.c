@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
         printf("no input files\n");
         return EXIT_FAILURE;
     }
-
+    /*for each .as file - proccess the preproccessor and the proccessor*/
     for (i = 1; i < argc; i++)
     {
         symbol_table = symbol_table_init();
@@ -46,6 +46,9 @@ int main(int argc, char *argv[])
 
             continue;
         }
+        /*you can activate those line to see the macro table val*/
+        /*printf("\n macro table for %s: \n", argv[i]);*/
+        /*macro_table_print(&macro_table);*/
 
         am_filename = create_file_extension(argv[i], "am");
         ext_filename = create_file_extension(argv[i], "ext");
@@ -69,6 +72,10 @@ int main(int argc, char *argv[])
         }
         else
         {
+            /*you can activate those line to see the symbol table*/
+            /* printf("\nFinal symbol table:\n");
+             symbol_table_print(&symbol_table);*/
+
             create_extern_file(ext_filename, &symbol_table);
             create_object_file(ob_filename, &pd);
             create_entry_file(ent_filename, &symbol_table);

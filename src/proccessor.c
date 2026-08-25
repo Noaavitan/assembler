@@ -29,6 +29,21 @@ int empty_or_comment(char *line)
     return 0;
 }
 
+/*split line into non empty parts and handle .asciz strings separately*/
+DynString **split_parse_line_by_non_empty(char *line, int *count)
+{
+
+    /* create a DynString from the given line */
+    DynString *dyn_line = string_init_fron_char_arr(line);
+    /* split the line by spaces, tabs, commas and new line */
+    DynString **splitted = split_string(dyn_line, " \t,\n", count);
+
+    free_string(dyn_line);
+    /* handle .asciz string characters separately */
+    split_asciz_string(&splitted, count, line);
+    return splitted;
+}
+
 /*splits the characters in .asciz string to separate DynStrings*/
 int split_asciz_string(DynString ***strings, int *count, char *line)
 {
@@ -41,9 +56,10 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
     char *end_quote;
 
     int i, j, k;
-    int old_count, char_count, new_count;
+    int old_count = *count;
+    int char_count, new_count;
 
-    if (strings == NULL || *strings == NULL || count == NULL || line == NULL)
+    if (strings == NULL || *strings == NULL || count == NULL)
     {
         return -1;
     }
@@ -67,13 +83,7 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
         return 0;
     }
 
-    /* find .asciz in the original line */
     asciz_position = strstr(line, ".asciz");
-
-    if (asciz_position == NULL)
-    {
-        return 0;
-    }
 
     /* find the open and close quote */
     start_quote = strchr(asciz_position, '"');
@@ -139,34 +149,17 @@ int split_asciz_string(DynString ***strings, int *count, char *line)
         new_array[i + 1 + j] = new_string;
     }
 
-    /*free the old string after asciz */
+    
     for (j = i + 1; j < old_count; j++)
     {
         free_string(splitted[j]);
     }
 
-    /* free the old array  and replace it with the new one*/
     free(splitted);
-
     *strings = new_array;
     *count = new_count;
 
     return 0;
-}
-
-/*split line into non empty parts and handle .asciz strings separately*/
-DynString **split_parse_line_by_non_empty(char *line, int *count)
-{
-
-    /* create a DynString from the given line */
-    DynString *dyn_line = string_init_fron_char_arr(line);
-    /* split the line by spaces, tabs, commas and new line */
-    DynString **splitted = split_string(dyn_line, " \t,\n", count);
-
-    free_string(dyn_line);
-    /* handle .asciz string characters separately */
-    split_asciz_string(&splitted, count, line);
-    return splitted;
 }
 
 /*checks the type of a command or directive*/
