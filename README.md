@@ -13,7 +13,7 @@ to run the assembler you need at least one `.as` file (or more)
 ```
 ./build/assembler [one or more .as file]
 ```
-for every valid file given as input to the assembler this will result in four new files with the same name as the input file and with the new extentions: `.am`, `.obj`, `.ext` and `.ent`
+for every valid file given as input to the assembler this will result in four new files with the same name as the input file and with the new extentions: `.am`, `.ob`, `.ext` and `.ent`
 
 ## handling errors
 in case of errors in the assembly file, i continue to parse and print the errors i spotted,
@@ -35,4 +35,6 @@ the code is structures (as recommended in maman14) in 3 parts:
 - **error_handling** - a struct for managing error collected during the check of the assembly file
 - **file_handeling** - handles write to the files (including encoding the data and code image onto the files)
 - **preproccessor** - handles the macros as stated above
-- **proccessor** - handles the *first pass* and *second pass* as stated above
+- **proccessor** - handles the *first pass* and *second pass* as stated above  
+- **program_data** - hold the code section and data section of the assembly program
+- **symbol_table** - hold all the symbols found in the assembly file and their values and attributes
