@@ -678,6 +678,15 @@ int first_pass(char *am_file, SymbolTable *symbol_table, ProgramData *program_da
             free_splitted_line(splited_line, split_count);
             continue;
         }
+
+        /**/
+        error_message = check_commas(line, split_count, start_of_command_index, line_type);
+        if (error_message != NULL)
+        {
+            error_table_add(&errors, line_number, error_message);
+            free_splitted_line(splited_line, split_count);
+            continue;
+        }
         /* validate and add label to the symbol table */
         if (label_status == GOOD_LABEL && line_type != ENTRY_DIRECTIVE && line_type != EXTERN_DIRECTIVE)
         {

@@ -1,0 +1,7 @@
+; simple macro declaration and calls
+
+move $1,$2
+move $3,$4
+move $1,$2
+move $3,$4
+hlt

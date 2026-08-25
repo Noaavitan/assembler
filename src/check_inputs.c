@@ -82,7 +82,6 @@ char *check_register(DynString *operand)
     int reg_num;
     int operand_length;
 
-    
     if (operand == NULL)
     {
         return ERR_BAD_REGISTER;
@@ -536,7 +535,6 @@ char *check_asciz_directive(char *line)
     char *end;
     char *p;
 
-    
     if (line == NULL)
     {
         return ERR_BAD_STRING;
@@ -593,6 +591,44 @@ char *check_asciz_directive(char *line)
     if (*end != '\n' && *end != '\0')
     {
         return ERR_TOO_MUCH_OPERANDS;
+    }
+
+    return NULL;
+}
+
+/*check if the number of commas is correct*/
+char *check_commas(char *line, int split_count, int command_index, LineType line_type)
+{
+    int i;
+    int comma_count = 0;
+    int op_count, commas_num;
+
+    /* the number of commas inside asciz dosent matter*/
+    if (line_type == ASCIZ_DIRECTIVE)
+    {
+        return NULL;
+    }
+
+    for (i = 0; line[i] != '\0'; i++)
+    {
+        if (line[i] == ',')
+        {
+            comma_count++;
+        }
+    }
+
+    op_count = split_count - command_index - 1;
+
+    commas_num = (op_count <= 1) ? 0 : op_count - 1;
+
+    if (comma_count < commas_num)
+    {
+        return "error : missing comma";
+    }
+
+    if (comma_count > commas_num)
+    {
+        return "error : too much commas ";
     }
 
     return NULL;

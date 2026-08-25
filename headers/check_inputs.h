@@ -30,4 +30,6 @@ char *check_entry_extern(DynString **splited_line, int split_count, int command_
 /* checks if an .asciz  have valid string*/
 char *check_asciz_directive(char *line);
 
+/*check if the number of commas is correct*/
+char *check_commas(char *line, int split_count, int command_index, LineType line_type);
 #endif

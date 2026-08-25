@@ -25,7 +25,7 @@ int symbol_table_add_row(SymbolTable *table, SymbolName name, int value, int att
 
     if (new_rows == NULL)
     {
-        /* todo: handle*/
+
         return -1;
     }
 
@@ -107,8 +107,7 @@ SymbolTableRow *symbol_table_find(SymbolTable *table, char *name)
 {
     size_t i;
 
-    
-    if (table == NULL || name == NULL)
+        if (table == NULL || name == NULL)
     {
         return NULL;
     }

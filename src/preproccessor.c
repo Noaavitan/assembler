@@ -208,7 +208,7 @@ MacroLineType macro_check_line_type(char *line, MacroRow *current_macro, MacroTa
     first_word[0] = '\0';
     *macro_index = -1;
 
-    /* todo: check this 20 */
+   
     word_read = sscanf(line, " %20s", first_word);
 
     /* empty line or line with spaces */
